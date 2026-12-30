@@ -115,19 +115,32 @@
   .msg{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:14px;text-align:center}
   .msg.ok{display:block;background:#e6f3ea;color:#14532d}
   .msg.err{display:block;background:#fbe9e7;color:#7c2d12}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .photo{background:var(--field);border:1px solid #e7ddc4;border-radius:16px;overflow:hidden}
-  .photo img{width:100%;height:auto;max-height:520px;object-fit:contain;display:block;cursor:pointer;background:#e9dfc6}
-  .photo .meta{padding:10px 12px 12px}
-  .photo .nama{font-weight:700;font-size:14px;color:var(--emerald)}
-  .photo .pesan{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
-  .photo .actions{display:flex;gap:8px;margin-top:10px}
+  /* Galeri rapat masonry: kartu mengikuti tinggi fotonya, tidak ada ruang kosong */
+  #galeri .card{padding:10px}
+  #galeri h2{font-size:19px;margin:2px 2px 8px}
+  .grid{columns:2;column-gap:8px}
+  .photo{
+    background:var(--field);border:1px solid #e7ddc4;border-radius:12px;overflow:hidden;
+    break-inside:avoid;margin:0 0 8px;width:100%;
+  }
+  .photo img{width:100%;height:auto;display:block;cursor:pointer;background:#e9dfc6}
+  .photo .meta{padding:7px 8px 8px}
+  .photo .nama{
+    font-weight:700;font-size:12.5px;line-height:1.25;color:var(--emerald);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .photo .pesan{
+    font-size:12px;line-height:1.35;color:var(--muted);margin-top:1px;word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .photo .actions{display:flex;gap:6px;margin-top:6px}
   .photo .actions button{
     flex:1;border:1.5px solid var(--gold);background:#fbf4df;color:var(--emerald);
-    border-radius:999px;padding:8px 4px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    border-radius:999px;padding:5px 4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;
   }
   .photo .actions button.liked{background:var(--gold);color:#3d2c05}
-  .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
+  #refresh{padding:10px;margin-top:4px;font-size:14px}
+  .empty{text-align:center;color:var(--muted);padding:18px 10px;font-size:14px}
   nav.tabs{
     position:fixed;left:0;right:0;bottom:0;z-index:20;
     background:rgba(6,63,46,.97);border-top:1px solid rgba(201,162,75,.6);
@@ -176,7 +189,7 @@
   @media (min-width:900px){
     .wrap{max-width:880px}
     nav.tabs .inner{max-width:880px}
-    .grid{grid-template-columns:repeat(3,1fr)}
+    .grid{columns:3}
     #foto .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
   }
 
