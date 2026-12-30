@@ -206,6 +206,12 @@
   #show.controls-hidden .caption,#show.controls-hidden .bar{
     opacity:0;transform:translateY(12px);pointer-events:none;
   }
+  /* Pesan video tidak boleh tampil polos: nama & pesan tamu tetap
+     terlihat selama video berputar, walau tombol operator sembunyi. */
+  #show.video-active.controls-hidden .caption{
+    opacity:1;transform:none;
+    bottom:calc(18px + env(safe-area-inset-bottom));
+  }
   #showNew{
     position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:4;
     background:rgba(6,63,46,.92);color:var(--gold2);border:1px solid rgba(201,162,75,.85);
@@ -1717,6 +1723,7 @@ function showCurrent(){
   const p = showPhotos[idx];
   const img = $("showImg");
   const token = ++showToken;
+  $("show").classList.toggle("video-active", isVideo(p));
   stopShowVideo(isVideo(p));
   if (isVideo(p)) {
     // Pesan video tampil full layar bersuara sampai habis; lagu
@@ -1893,7 +1900,7 @@ function exitShow(){
   clearTimeout(showNewTimer);
   showNewQueue = [];
   stopShowMusic();   // lagu berhenti begitu keluar slideshow
-  $("show").classList.remove("open", "controls-hidden");
+  $("show").classList.remove("open", "controls-hidden", "video-active");
   $("showNew").classList.remove("show");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
