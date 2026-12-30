@@ -197,9 +197,11 @@
   #step2.open{display:block}
   #step1.hide{display:none}
   .opt-grid{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:8px}
-  .opt-grid label{margin:0;font-size:11px}
-  .opt-grid select{width:100%;margin-top:3px;padding:9px 6px;border:1.5px solid #d8cfb8;border-radius:10px;
-    font:inherit;font-size:13px;font-weight:600;color:var(--emerald);background:#fff}
+  .stepper .lbl{display:block;font-size:11px;font-weight:700;color:var(--emerald);margin-bottom:3px}
+  .stepper .ctl{display:flex;align-items:stretch;border:1.5px solid #d8cfb8;border-radius:10px;background:#fff;overflow:hidden}
+  .stepper .arr{flex:0 0 30px;border:0;background:#fbf4df;color:var(--emerald);font:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:8px 0}
+  .stepper .arr:active{background:var(--gold2)}
+  .stepper .val{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:var(--emerald);padding:8px 2px;min-width:0}
   .btn-row{display:flex;gap:8px}
   .btn-row .btn{flex:1}
   @media (min-width:900px){ #preview{max-height:62dvh} }
@@ -220,18 +222,21 @@
       <canvas id="preview" width="1200" height="1800"></canvas>
       <div id="step1">
         <div class="opt-grid">
-          <label>Layout<select id="layoutSel" aria-label="Layout">
-            <option value="besar">Postcard 1</option>
-            <option value="tumpuk">Postcard 2</option>
-            <option value="samping">2 Samping</option>
-            <option value="strip3">Strip 3</option>
-            <option value="mosaik">Mosaik 3</option>
-            <option value="grid4">Grid 4</option>
-            <option value="strip4">Strip 4</option>
-            <option value="grid6">Grid 6</option>
-          </select></label>
-          <label>Frame<select id="frameSel" aria-label="Frame"></select></label>
-          <label>Kata<select id="wordSel" aria-label="Kata"></select></label>
+          <div class="stepper"><span class="lbl">Layout</span><div class="ctl">
+            <button type="button" class="arr" id="layoutPrev" aria-label="Layout sebelumnya">‹</button>
+            <span class="val" id="layoutVal"></span>
+            <button type="button" class="arr" id="layoutNext" aria-label="Layout berikutnya">›</button>
+          </div></div>
+          <div class="stepper"><span class="lbl">Frame</span><div class="ctl">
+            <button type="button" class="arr" id="framePrev" aria-label="Frame sebelumnya">‹</button>
+            <span class="val" id="frameVal"></span>
+            <button type="button" class="arr" id="frameNext" aria-label="Frame berikutnya">›</button>
+          </div></div>
+          <div class="stepper"><span class="lbl">Kata</span><div class="ctl">
+            <button type="button" class="arr" id="wordPrev" aria-label="Kata sebelumnya">‹</button>
+            <span class="val" id="wordVal"></span>
+            <button type="button" class="arr" id="wordNext" aria-label="Kata berikutnya">›</button>
+          </div></div>
         </div>
         <div class="slots" id="slots"></div>
         <button type="button" class="btn" id="nextBtn">Next</button>
@@ -635,29 +640,30 @@ function ensureFrameForLayout(){
   const cocok = framesForLayout(layout);
   if (!cocok.some(({i}) => i === frameIndex)) frameIndex = cocok[0].i;
 }
-function renderFrames(){
+const LAYOUT_ORDER = [
+  ["besar","Postcard 1"],["tumpuk","Postcard 2"],["samping","2 Samping"],["strip3","Strip 3"],
+  ["mosaik","Mosaik 3"],["grid4","Grid 4"],["strip4","Strip 4"],["grid6","Grid 6"]
+];
+function renderSteppers(){
   ensureFrameForLayout();
-  const sel = $("frameSel");
-  sel.innerHTML = "";
-  framesForLayout(layout).forEach(({f, i}) => {
-    const opt = document.createElement("option");
-    opt.value = i;
-    opt.textContent = f.name;
-    sel.appendChild(opt);
-  });
-  sel.value = frameIndex;
+  $("layoutVal").textContent = (LAYOUT_ORDER.find(([k]) => k === layout) || [])[1] || layout;
+  $("frameVal").textContent = FRAMES[frameIndex].name;
+  $("wordVal").textContent = WORDS[wordIndex].name;
 }
-
-function renderWords(){
-  const sel = $("wordSel");
-  sel.innerHTML = "";
-  WORDS.forEach((w, i) => {
-    const opt = document.createElement("option");
-    opt.value = i;
-    opt.textContent = w.name;
-    sel.appendChild(opt);
-  });
-  sel.value = wordIndex;
+function cycleLayout(d){
+  const i = LAYOUT_ORDER.findIndex(([k]) => k === layout);
+  layout = LAYOUT_ORDER[(i + d + LAYOUT_ORDER.length) % LAYOUT_ORDER.length][0];
+  renderSteppers(); renderSlots(); draw();
+}
+function cycleFrame(d){
+  const cocok = framesForLayout(layout);
+  const pos = cocok.findIndex(({i}) => i === frameIndex);
+  frameIndex = cocok[(pos + d + cocok.length) % cocok.length].i;
+  renderSteppers(); draw();
+}
+function cycleWord(d){
+  wordIndex = (wordIndex + d + WORDS.length) % WORDS.length;
+  renderSteppers(); draw();
 }
 
 function renderPesanCepat(){
@@ -732,20 +738,12 @@ function openPicker(i, fromCamera){
   input.click();
 }
 
-$("layoutSel").addEventListener("change", e => {
-  layout = e.target.value;
-  renderFrames();
-  renderSlots();
-  draw();
-});
-$("frameSel").addEventListener("change", e => {
-  frameIndex = Number(e.target.value);
-  draw();
-});
-$("wordSel").addEventListener("change", e => {
-  wordIndex = Number(e.target.value);
-  draw();
-});
+$("layoutPrev").addEventListener("click", () => cycleLayout(-1));
+$("layoutNext").addEventListener("click", () => cycleLayout(1));
+$("framePrev").addEventListener("click", () => cycleFrame(-1));
+$("frameNext").addEventListener("click", () => cycleFrame(1));
+$("wordPrev").addEventListener("click", () => cycleWord(-1));
+$("wordNext").addEventListener("click", () => cycleWord(1));
 $("nama").addEventListener("input", draw);
 $("pesan").addEventListener("input", draw);
 
@@ -989,8 +987,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- Mulai ---------- */
-renderFrames();
-renderWords();
+renderSteppers();
 renderPesanCepat();
 renderSlots();
 draw();
