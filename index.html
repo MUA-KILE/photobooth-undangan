@@ -237,8 +237,8 @@
 <div class="wrap">
   <header>
     <div class="small">The Wedding Of</div>
-    <h1>Farid <span class="amp">&amp;</span> Wita</h1>
-    <div class="date">12 . 06 . 2027</div>
+    <h1 id="coupleNames">Farid <span class="amp">&amp;</span> Wita</h1>
+    <div class="date" id="coupleDate">12 . 06 . 2027</div>
     <div class="title">Photobooth</div>
   </header>
 
@@ -362,6 +362,40 @@ async function apiPost(action, data){
   return r.json();
 }
 
+/* ---------- Nama & tanggal mempelai: otomatis dari spreadsheet undangan ----------
+   Diambil dari API undangan_data yang sama dengan undangan digital & kartu QR.
+   Ganti nama panggilan / tanggal_utama di spreadsheet, header dan semua
+   frame photobooth ikut berubah. Kalau gagal dimuat, pakai nilai terakhir. */
+const COUPLE = { left:"Farid", right:"Wita", iso:"2027-06-12" };
+const coupleDateParts = () => {
+  const m = String(COUPLE.iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? { y:m[1], mo:m[2], d:m[3] } : { y:"2027", mo:"06", d:"12" };
+};
+const coupleDateDot = () => { const p = coupleDateParts(); return p.d + "." + p.mo + "." + p.y; };
+const coupleDateSpaced = () => { const p = coupleDateParts(); return p.d + " . " + p.mo + " . " + p.y; };
+// Token tanggal di kata-kata frame diganti tanggal spreadsheet saat digambar
+const frameText = text => String(text || "")
+  .replace(/\{tanggalSpasi\}/g, coupleDateSpaced())
+  .replace(/\{tanggal\}/g, coupleDateDot());
+function renderCoupleHeader(){
+  $("coupleNames").innerHTML = esc(COUPLE.left) + ' <span class="amp">&amp;</span> ' + esc(COUPLE.right);
+  $("coupleDate").textContent = coupleDateSpaced();
+  document.title = "Photobooth " + COUPLE.left + " & " + COUPLE.right;
+}
+apiGet("api=undangan_data")
+  .then(r => {
+    const d = r && r.data;
+    if (!d) return;
+    const g = d.groom && (d.groom.shortName || d.groom.name);
+    const b = d.bride && (d.bride.shortName || d.bride.name);
+    if (g) COUPLE.left = String(g).trim();
+    if (b) COUPLE.right = String(b).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(String(d.weddingDateISO || ""))) COUPLE.iso = String(d.weddingDateISO).slice(0, 10);
+    renderCoupleHeader();
+    draw();
+  })
+  .catch(() => {});
+
 /* ---------- Tab ---------- */
 let currentPage = "foto";
 function showPage(page){
@@ -424,30 +458,30 @@ const LAYOUTS = {
 };
 // Tiap layout tepat 3 frame yang cocok untuknya
 const FRAMES = [
-  {name:"Taman Klasik", layouts:["besar"], font:"script", eyebrow:"DENGAN CINTA", title:"Photobooth", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • 12.06.2027", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:18, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
-  {name:"Marun Bunga", layouts:["tumpuk"], font:"romantis", eyebrow:"HARI BAHAGIA", title:"Love Story", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • 12.06.2027", bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"dots", deco:"floral", radius:16, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
-  {name:"Ivory Bunga", layouts:["mosaik"], font:"klasik", eyebrow:"POSTCARD", title:"Our Day", footSmall:"WITH LOVE", footBottom:"12 . 06 . 2027", bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"thin", deco:"floral", radius:12, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Taman Klasik", layouts:["besar"], font:"script", eyebrow:"DENGAN CINTA", title:"Photobooth", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • {tanggal}", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:18, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Marun Bunga", layouts:["tumpuk"], font:"romantis", eyebrow:"HARI BAHAGIA", title:"Love Story", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • {tanggal}", bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"dots", deco:"floral", radius:16, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Ivory Bunga", layouts:["mosaik"], font:"klasik", eyebrow:"POSTCARD", title:"Our Day", footSmall:"WITH LOVE", footBottom:"{tanggalSpasi}", bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"thin", deco:"floral", radius:12, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"},
   {name:"Navy Gold", layouts:["besar"], font:"klasik", eyebrow:"THE WEDDING DAY", title:"Celebration", footSmall:"THE WEDDING OF", footBottom:"Terima kasih sudah hadir", bg:["#16294d","#0b1830"], accent:"#c9a24b", soft:"#e6c87a", text:"#f3e9cf", style:"double", deco:"corner", radius:10},
-  {name:"Koran Vintage", layouts:["besar"], font:"koran", eyebrow:"EDISI BAHAGIA • 12.06.2027", title:"Kabar Bahagia", footSmall:"MEMPELAI", footBottom:"Terima kasih sudah hadir", bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
-  {name:"Putih Minimal", layouts:["tumpuk"], font:"minimal", eyebrow:"WEDDING DAY", title:"PHOTOBOOTH", footSmall:"THE WEDDING OF", footBottom:"12.06.2027", bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", deco:"none", radius:6},
-  {name:"Ivory Postcard", layouts:["grid4"], font:"klasik", eyebrow:"POSTCARD", title:"Salam Hangat", footSmall:"WITH LOVE", footBottom:"12 . 06 . 2027", bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", deco:"none", radius:6},
-  {name:"Blush Romance", layouts:["grid4"], font:"script", eyebrow:"DENGAN CINTA", title:"Sweet Moments", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • 12.06.2027", bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:32, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
-  {name:"Sage Arch", layouts:["samping"], font:"modern", eyebrow:"OUR WEDDING", title:"The Beginning", footSmall:"WITH LOVE", footBottom:"12.06.2027", bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"arch", deco:"corner", radius:10},
-  {name:"Krem Emas", layouts:["tumpuk"], font:"klasik", eyebrow:"HARI ISTIMEWA", title:"Golden Day", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • 12.06.2027", bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", deco:"corner", radius:18},
+  {name:"Koran Vintage", layouts:["besar"], font:"koran", eyebrow:"EDISI BAHAGIA • {tanggal}", title:"Kabar Bahagia", footSmall:"MEMPELAI", footBottom:"Terima kasih sudah hadir", bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
+  {name:"Putih Minimal", layouts:["tumpuk"], font:"minimal", eyebrow:"WEDDING DAY", title:"PHOTOBOOTH", footSmall:"THE WEDDING OF", footBottom:"{tanggal}", bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", deco:"none", radius:6},
+  {name:"Ivory Postcard", layouts:["grid4"], font:"klasik", eyebrow:"POSTCARD", title:"Salam Hangat", footSmall:"WITH LOVE", footBottom:"{tanggalSpasi}", bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", deco:"none", radius:6},
+  {name:"Blush Romance", layouts:["grid4"], font:"script", eyebrow:"DENGAN CINTA", title:"Sweet Moments", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • {tanggal}", bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:32, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Sage Arch", layouts:["samping"], font:"modern", eyebrow:"OUR WEDDING", title:"The Beginning", footSmall:"WITH LOVE", footBottom:"{tanggal}", bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"arch", deco:"corner", radius:10},
+  {name:"Krem Emas", layouts:["tumpuk"], font:"klasik", eyebrow:"HARI ISTIMEWA", title:"Golden Day", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • {tanggal}", bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", deco:"corner", radius:18},
   {name:"Rose Gold", layouts:["samping"], font:"script", eyebrow:"LOVE STORY", title:"Sweet Day", footSmall:"WITH LOVE", footBottom:"Terima kasih sudah hadir", bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", deco:"floral", radius:26, flower:"#fff3ee", flower2:"#d98c9a", leaf:"#8aa87a"},
-  {name:"Champagne", layouts:["grid6"], font:"klasik", eyebrow:"CELEBRATION", title:"Golden Moments", footSmall:"THE WEDDING OF", footBottom:"12 . 06 . 2027", bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", deco:"corner", radius:16},
-  {name:"Lavender", layouts:["mosaik"], font:"handwritten", eyebrow:"DREAMY DAY", title:"Our Moments", footSmall:"WITH LOVE", footBottom:"Terima kasih • 12.06.2027", bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", deco:"floral", radius:24, flower:"#ffffff", flower2:"#b7a6e8", leaf:"#7d9b6a"},
-  {name:"Biru Malam", layouts:["samping"], font:"klasik", eyebrow:"UNDER THE STARS", title:"Starry Night", footSmall:"THE WEDDING OF", footBottom:"12.06.2027", bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", deco:"corner", radius:16},
-  {name:"Polaroid Putih", layouts:["grid4"], font:"handwritten", eyebrow:"INSTANT MEMORIES", title:"Say Cheese!", footSmall:"WITH LOVE", footBottom:"12.06.2027", bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", deco:"corner", radius:8},
-  {name:"Cokelat Hangat", layouts:["grid6"], font:"romantis", eyebrow:"HANGAT DAN BAHAGIA", title:"Sweet Memories", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • 12.06.2027", bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", deco:"floral", radius:18, flower:"#f2c4a0", flower2:"#fff1d6", leaf:"#8aa87a"},
-  {name:"Film Hitam", layouts:["strip3"], font:"film", eyebrow:"WEDDING FILM • 12.06.2027", title:"THE BIG DAY", footSmall:"STARRING", footBottom:"TERIMA KASIH", bg:["#232323","#0d0d0d"], accent:"#f2d492", soft:"#d8c9a3", text:"#fff6e0", style:"film", deco:"none", radius:6},
-  {name:"Film Krem", layouts:["strip4"], font:"film", eyebrow:"WEDDING FILM", title:"OUR STORY", footSmall:"STARRING", footBottom:"12.06.2027", bg:["#f6ecd8","#e7d3ac"], accent:"#4a3a1a", soft:"#6b5320", text:"#33270e", style:"film", deco:"none", radius:6},
-  {name:"Strip Blush", layouts:["strip3"], font:"script", eyebrow:"SWEET MOMENTS", title:"Photobooth", footSmall:"WITH LOVE", footBottom:"Terima kasih • 12.06.2027", bg:["#f7dfe0","#eab0b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:28, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
-  {name:"Strip Emerald", layouts:["strip4"], font:"klasik", eyebrow:"THE WEDDING DAY", title:"Photobooth", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • 12.06.2027", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
-  {name:"Tiket Krem", layouts:["strip3"], font:"tiket", eyebrow:"ADMIT ONE • WEDDING DAY", title:"GOLDEN TICKET", footSmall:"THE WEDDING OF", footBottom:"12.06.2027 • TERIMA KASIH", bg:["#fdf6e3","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"ticket", deco:"none", radius:10},
-  {name:"Tiket Pink", layouts:["strip4"], font:"tiket", eyebrow:"ADMIT ONE • LOVE", title:"LOVE TICKET", footSmall:"WITH LOVE", footBottom:"12.06.2027 • TERIMA KASIH", bg:["#fdeef0","#f3cdd4"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"ticket", deco:"none", radius:10},
-  {name:"Renda Krem", layouts:["mosaik"], font:"romantis", eyebrow:"DENGAN CINTA", title:"Sweet Day", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • 12.06.2027", bg:["#fffaf0","#f1e3c8"], accent:"#c9a24b", soft:"#8a6414", text:"#4a3a1a", style:"lace", deco:"floral", radius:20, flower:"#e8a2a8", flower2:"#fff1d6", leaf:"#7d9b6a"},
-  {name:"Koran Grid", layouts:["grid6"], font:"koran", eyebrow:"EDISI BAHAGIA • 12.06.2027", title:"Kabar Bahagia", footSmall:"MEMPELAI", footBottom:"Terima kasih sudah hadir", bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
+  {name:"Champagne", layouts:["grid6"], font:"klasik", eyebrow:"CELEBRATION", title:"Golden Moments", footSmall:"THE WEDDING OF", footBottom:"{tanggalSpasi}", bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", deco:"corner", radius:16},
+  {name:"Lavender", layouts:["mosaik"], font:"handwritten", eyebrow:"DREAMY DAY", title:"Our Moments", footSmall:"WITH LOVE", footBottom:"Terima kasih • {tanggal}", bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", deco:"floral", radius:24, flower:"#ffffff", flower2:"#b7a6e8", leaf:"#7d9b6a"},
+  {name:"Biru Malam", layouts:["samping"], font:"klasik", eyebrow:"UNDER THE STARS", title:"Starry Night", footSmall:"THE WEDDING OF", footBottom:"{tanggal}", bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", deco:"corner", radius:16},
+  {name:"Polaroid Putih", layouts:["grid4"], font:"handwritten", eyebrow:"INSTANT MEMORIES", title:"Say Cheese!", footSmall:"WITH LOVE", footBottom:"{tanggal}", bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", deco:"corner", radius:8},
+  {name:"Cokelat Hangat", layouts:["grid6"], font:"romantis", eyebrow:"HANGAT DAN BAHAGIA", title:"Sweet Memories", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • {tanggal}", bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", deco:"floral", radius:18, flower:"#f2c4a0", flower2:"#fff1d6", leaf:"#8aa87a"},
+  {name:"Film Hitam", layouts:["strip3"], font:"film", eyebrow:"WEDDING FILM • {tanggal}", title:"THE BIG DAY", footSmall:"STARRING", footBottom:"TERIMA KASIH", bg:["#232323","#0d0d0d"], accent:"#f2d492", soft:"#d8c9a3", text:"#fff6e0", style:"film", deco:"none", radius:6},
+  {name:"Film Krem", layouts:["strip4"], font:"film", eyebrow:"WEDDING FILM", title:"OUR STORY", footSmall:"STARRING", footBottom:"{tanggal}", bg:["#f6ecd8","#e7d3ac"], accent:"#4a3a1a", soft:"#6b5320", text:"#33270e", style:"film", deco:"none", radius:6},
+  {name:"Strip Blush", layouts:["strip3"], font:"script", eyebrow:"SWEET MOMENTS", title:"Photobooth", footSmall:"WITH LOVE", footBottom:"Terima kasih • {tanggal}", bg:["#f7dfe0","#eab0b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:28, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Strip Emerald", layouts:["strip4"], font:"klasik", eyebrow:"THE WEDDING DAY", title:"Photobooth", footSmall:"THE WEDDING OF", footBottom:"Terima kasih • {tanggal}", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Tiket Krem", layouts:["strip3"], font:"tiket", eyebrow:"ADMIT ONE • WEDDING DAY", title:"GOLDEN TICKET", footSmall:"THE WEDDING OF", footBottom:"{tanggal} • TERIMA KASIH", bg:["#fdf6e3","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"ticket", deco:"none", radius:10},
+  {name:"Tiket Pink", layouts:["strip4"], font:"tiket", eyebrow:"ADMIT ONE • LOVE", title:"LOVE TICKET", footSmall:"WITH LOVE", footBottom:"{tanggal} • TERIMA KASIH", bg:["#fdeef0","#f3cdd4"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"ticket", deco:"none", radius:10},
+  {name:"Renda Krem", layouts:["mosaik"], font:"romantis", eyebrow:"DENGAN CINTA", title:"Sweet Day", footSmall:"THE WEDDING OF", footBottom:"Salam hangat • {tanggal}", bg:["#fffaf0","#f1e3c8"], accent:"#c9a24b", soft:"#8a6414", text:"#4a3a1a", style:"lace", deco:"floral", radius:20, flower:"#e8a2a8", flower2:"#fff1d6", leaf:"#7d9b6a"},
+  {name:"Koran Grid", layouts:["grid6"], font:"koran", eyebrow:"EDISI BAHAGIA • {tanggal}", title:"Kabar Bahagia", footSmall:"MEMPELAI", footBottom:"Terima kasih sudah hadir", bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
 ];
 // Kata-kata paten per frame (eyebrow/title/footSmall/footBottom di tiap frame).
 // Nama mempelai hanya muncul sekali, di kaki frame; kepala frame kata lain.
@@ -509,7 +543,7 @@ function drawNameMotif(t,motif,cx,cy,w){
   else if(motif==="diamonds"){line(L,R,cy);[-.36,-.18,0,.18,.36].forEach((o,i)=>dia(cx+o*w,cy,i===2?11:7));}
   else if(motif==="newsrule"){ctx.lineWidth=7;line(L,R,cy-7);ctx.lineWidth=2;line(L,R,cy+7);}
   else if(motif==="hairline"){ctx.lineWidth=1.5;line(cx-w*.32,cx+w*.32,cy);}
-  else if(motif==="stamp"){ctx.setLineDash([3,9]);ctx.lineWidth=4;line(L,R,cy);ctx.setLineDash([]);ctx.strokeRect(cx-24,cy-20,48,40);ctx.font="700 22px 'Courier New',monospace";ctx.textAlign="center";ctx.fillText("F·W",cx,cy+8);}
+  else if(motif==="stamp"){ctx.setLineDash([3,9]);ctx.lineWidth=4;line(L,R,cy);ctx.setLineDash([]);ctx.strokeRect(cx-24,cy-20,48,40);ctx.font="700 22px 'Courier New',monospace";ctx.textAlign="center";ctx.fillText(((COUPLE.left[0]||"F")+"·"+(COUPLE.right[0]||"W")).toUpperCase(),cx,cy+8);}
   else if(motif==="hearts"){ctx.beginPath();ctx.moveTo(L,cy);ctx.quadraticCurveTo(cx,cy-24,R,cy);ctx.stroke();heart(cx,cy-2,17);heart(cx-72,cy+2,10);heart(cx+72,cy+2,10);}
   else if(motif==="archline"){ctx.beginPath();ctx.moveTo(L,cy+12);ctx.quadraticCurveTo(cx,cy-38,R,cy+12);ctx.stroke();ctx.beginPath();ctx.moveTo(L+24,cy+12);ctx.quadraticCurveTo(cx,cy-22,R-24,cy+12);ctx.stroke();dot(cx,cy-18,6);}
   else if(motif==="triple"){[-11,0,11].forEach((dy,i)=>{ctx.lineWidth=i===1?4:2;line(L+(i===1?0:36),R-(i===1?0:36),cy+dy);});}
@@ -531,7 +565,7 @@ function drawNameMotif(t,motif,cx,cy,w){
 }
 function drawCoupleName(t,cx,cy,maxW){
   const a=NAME_ART[t.name]||NAME_ART["Taman Klasik"];
-  const left=a.upper?"FARID":"Farid",right=a.upper?"WITA":"Wita",amp=" & ";
+  const left=a.upper?COUPLE.left.toUpperCase():COUPLE.left,right=a.upper?COUPLE.right.toUpperCase():COUPLE.right,amp=" & ";
   let size=W<1000?86:102;
   const setF=()=>{ctx.font=a.font.replace("%S",size);};
   const width=()=>{setF();let w=ctx.measureText(left+right).width+(left.length+right.length)*a.ls;ctx.font=a.amp.replace("%S",Math.round(size*a.ampScale));return (w+ctx.measureText(amp).width+2*a.ls)*a.sx;};
@@ -762,7 +796,7 @@ function draw(){
   if (t.style === "newspaper") {
     ctx.fillStyle = t.soft;
     ctx.font = "600 24px "+ff.body;
-    ctx.fillText(t.eyebrow, W/2, 80, W-160);
+    ctx.fillText(frameText(t.eyebrow), W/2, 80, W-160);
     ctx.fillStyle = t.text;
     ctx.font = displayFont(t, W<1000?72:88);
     ctx.fillText(displayText(t,t.title), W/2, W<1000?172:196, W-160);
@@ -770,7 +804,7 @@ function draw(){
     ctx.fillStyle = t.soft;
     ctx.font = "600 28px "+ff.body;
     if ("letterSpacing" in ctx) ctx.letterSpacing = "5px";
-    ctx.fillText(t.eyebrow, W/2, W<1000?104:140, W-200);
+    ctx.fillText(frameText(t.eyebrow), W/2, W<1000?104:140, W-200);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
     ctx.fillStyle = t.text;
     ctx.font = displayFont(t, W<1000?66:80);
@@ -826,7 +860,7 @@ function draw(){
   pesanLines.forEach((line,i)=>ctx.fillText(line,W/2,fy+228+i*lineH));
   // Footer terima kasih/tanggal jauh dari tepi bawah
   ctx.globalAlpha=.92;ctx.fillStyle=t.text;ctx.font="600 27px "+ff.body;
-  ctx.fillText(t.footBottom,W/2,H-104,W-180);ctx.globalAlpha=1;
+  ctx.fillText(frameText(t.footBottom),W/2,H-104,W-180);ctx.globalAlpha=1;
 }
 
 const framesForLayout = key => FRAMES.map((f,i)=>({f,i})).filter(({f}) => f.layouts.includes(key));
