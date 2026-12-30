@@ -158,25 +158,49 @@
   /* Slideshow */
   #show{
     position:fixed;inset:0;z-index:50;display:none;background:#04291d;color:var(--cream);
+    width:100vw;height:100dvh;overflow:hidden;
   }
-  #show.open{display:flex;flex-direction:column}
-  #show .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:18px}
+  #show.open{display:block}
+  /* Foto memakai seluruh layar; caption & tombol melayang di atasnya,
+     lalu sembunyi sendiri supaya foto benar-benar full setelah
+     notifikasi fullscreen browser hilang. Ketuk layar untuk menampilkan lagi. */
+  #show .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;min-height:0;padding:0}
   #show img{
-    max-width:100%;max-height:100%;border-radius:14px;
-    border:2px solid rgba(201,162,75,.8);box-shadow:0 18px 50px rgba(0,0,0,.5);
+    width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;
+    border:0;border-radius:0;box-shadow:none;
     transition:opacity .6s ease;
   }
   #show img.fade{opacity:0}
-  #show .caption{text-align:center;padding:0 14px 6px;min-width:0}
+  #show .caption{
+    position:absolute;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2;
+    text-align:center;padding:26px 14px 4px;min-width:0;pointer-events:none;
+    background:linear-gradient(transparent,rgba(4,41,29,.72));
+    text-shadow:0 2px 10px rgba(0,0,0,.65);
+    transition:opacity .35s ease,transform .35s ease;
+  }
   #show .caption .nama{font-family:Georgia,serif;font-size:clamp(20px,6vw,26px);line-height:1.15;color:var(--gold2);overflow-wrap:anywhere}
   #show .caption .pesan{font-size:clamp(13px,4vw,16px);line-height:1.3;opacity:.92;margin-top:2px;overflow-wrap:anywhere}
   #show .bar{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:center;
     width:100%;box-sizing:border-box;
     padding:8px 10px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent,rgba(4,41,29,.82) 38%);
+    transition:opacity .35s ease,transform .35s ease;
   }
+  #show.controls-hidden .caption,#show.controls-hidden .bar{
+    opacity:0;transform:translateY(12px);pointer-events:none;
+  }
+  #showNew{
+    position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:4;
+    background:rgba(6,63,46,.92);color:var(--gold2);border:1px solid rgba(201,162,75,.85);
+    border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;
+    box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;transform:translateY(-6px);
+    transition:opacity .3s ease,transform .3s ease;pointer-events:none;
+  }
+  #showNew.show{opacity:1;transform:none}
   #show .bar button{
-    min-width:0;border:1.5px solid var(--gold);background:transparent;color:var(--cream);
+    min-width:0;border:1.5px solid var(--gold);background:rgba(4,41,29,.72);color:var(--cream);
     border-radius:999px;padding:9px 2px;font:inherit;font-size:clamp(11px,3.3vw,14px);
     font-weight:600;cursor:pointer;white-space:nowrap;
   }
@@ -365,6 +389,7 @@
 <div id="light"><img alt="Foto"></div>
 
 <div id="show">
+  <div id="showNew" role="status">Foto baru masuk</div>
   <button id="showMusicBtn" type="button" hidden title="Putar / jeda musik" aria-label="Putar atau jeda musik" aria-pressed="false"><span class="disc"></span><span class="badge" id="showMusicBadge">▶</span></button>
   <div class="stage"><img id="showImg" alt="Foto"></div>
   <div class="caption">
@@ -432,6 +457,8 @@ const SHOW_MUSIC = { src:"", start:0, loaded:false };
 let showAudio = null, showMusicCandidates = [], showMusicIdx = 0, showMusicSrc = "";
 let showMusicWant = false, showMusicFailed = false;
 let showMusicSeekPending = false, showMusicStopped = true;
+let showMusicProxyUrl = "", showMusicProxyLoading = false, showMusicProxyTried = false;
+const SHOW_MUSIC_SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function showMusicDriveId(u){
   const m = String(u || "").match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)|drive\.usercontent\.google\.com\/download\?(?:[^#]*&)?id=)([\w-]{10,})/i);
   return m ? m[1] : "";
@@ -456,11 +483,16 @@ function showMusicStartSec(){
 }
 function updateShowMusicUI(){
   const btn = $("showMusicBtn");
-  const playing = !!(showAudio && !showAudio.paused && !showAudio.ended);
+  const playing = !!(showAudio && !showAudio.paused && !showAudio.ended &&
+    showAudio.currentSrc !== SHOW_MUSIC_SILENT);
   btn.hidden = !SHOW_MUSIC.src;
   btn.classList.toggle("playing", playing);
   btn.setAttribute("aria-pressed", playing ? "true" : "false");
-  $("showMusicBadge").textContent = playing ? "❚❚" : "▶";
+  $("showMusicBadge").textContent = showMusicProxyLoading ? "…" :
+    (showMusicFailed ? "!" : (playing ? "❚❚" : "▶"));
+  btn.title = showMusicFailed
+    ? "Musik belum bisa diputar, ketuk untuk coba lagi"
+    : "Putar / jeda musik";
 }
 /* Seek ke detik mulai hanya setelah audio benar-benar playing;
    seek sebelum play membuat sebagian browser membatalkan autoplay. */
@@ -494,7 +526,11 @@ function ensureShowAudio(){
   });
   a.addEventListener("error", () => {
     if (showAudio !== a || !showMusicSrc) return;
-    if (showMusicWant) nextShowMusicCandidate(); else updateShowMusicUI();
+    if (showMusicProxyUrl && showMusicSrc === showMusicProxyUrl) {
+      showMusicFailed = true;
+      updateShowMusicUI();
+    } else if (showMusicWant) nextShowMusicCandidate();
+    else updateShowMusicUI();
   }, true);
   return a;
 }
@@ -510,16 +546,58 @@ function setShowMusicSource(url, force){
     showMusicSrc = url;
   }
 }
+function resetShowMusicProxy(){
+  if (showMusicProxyUrl) URL.revokeObjectURL(showMusicProxyUrl);
+  showMusicProxyUrl = "";
+  showMusicProxyLoading = false;
+  showMusicProxyTried = false;
+}
+async function loadShowMusicProxy(){
+  if (showMusicProxyLoading || showMusicProxyTried || !showMusicDriveId(SHOW_MUSIC.src)) return;
+  showMusicProxyLoading = true;
+  showMusicProxyTried = true;
+  updateShowMusicUI();
+  try {
+    const r = await apiGet("api=slideshow_music");
+    if (!r || !r.success || !r.base64) throw new Error((r && r.message) || "Musik tidak ditemukan.");
+    const bin = atob(r.base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    showMusicProxyUrl = URL.createObjectURL(
+      new Blob([bytes], { type: r.mime || "audio/mpeg" }));
+    showMusicFailed = false;
+    setShowMusicSource(showMusicProxyUrl, true);
+    if (showMusicWant) playShowMusic();
+  } catch (e) {
+    /* Backend tidak bisa membaca file Drive-nya: coba link langsung,
+       siapa tahu file memang sudah dibagikan publik. */
+    if (showMusicCandidates.length) {
+      setShowMusicSource(showMusicCandidates[0], true);
+      if (showMusicWant) playShowMusic();
+    } else {
+      showMusicFailed = true;
+    }
+  } finally {
+    showMusicProxyLoading = false;
+    updateShowMusicUI();
+  }
+}
 function syncShowMusicSource(create, force){
   const candidates = buildShowMusicCandidates();
   const changed = candidates.join("|") !== showMusicCandidates.join("|");
   showMusicCandidates = candidates;
-  if (changed) { showMusicIdx = 0; showMusicFailed = false; }
+  if (changed) { showMusicIdx = 0; showMusicFailed = false; resetShowMusicProxy(); }
   if (!candidates.length) { updateShowMusicUI(); return; }
   /* Jangan unduh lagu untuk semua tamu: elemen audio baru dibuat
      saat operator menekan Mulai / disc, bukan saat halaman dibuka. */
   if (!showAudio && !create && !showMusicWant) { updateShowMusicUI(); return; }
-  setShowMusicSource(candidates[Math.min(showMusicIdx, candidates.length - 1)], force);
+  if (showMusicProxyUrl) {
+    setShowMusicSource(showMusicProxyUrl, force);
+  } else if (showMusicDriveId(SHOW_MUSIC.src) && !showMusicProxyTried) {
+    loadShowMusicProxy();
+  } else if (!showMusicProxyLoading) {
+    setShowMusicSource(candidates[Math.min(showMusicIdx, candidates.length - 1)], force);
+  }
   updateShowMusicUI();
 }
 function nextShowMusicCandidate(){
@@ -535,6 +613,8 @@ function nextShowMusicCandidate(){
 function playShowMusic(){
   if (!showAudio || !SHOW_MUSIC.src) return;
   const a = showAudio;
+  a.muted = false;
+  a.volume = 0.55;
   const attempt = retried => {
     if (showAudio !== a || !showMusicWant || !a.paused) return;
     let p;
@@ -563,17 +643,20 @@ function playShowMusic(){
 function primeShowMusic(){
   if (!SHOW_MUSIC.src) return;
   syncShowMusicSource(true);
-  const a = showAudio;
-  if (!a || !a.paused) return;
+  const a = ensureShowAudio();
+  if (!a.paused) return;
+  if (!a.src) { a.src = SHOW_MUSIC_SILENT; a.load(); }
   a.muted = true;
   let p;
   try { p = a.play(); } catch (e) { a.muted = false; return; }
   const done = () => {
     a.muted = false;
-    if (!showMusicWant) {          // slideshow belum/gagal mulai
+    if (!showMusicWant || a.currentSrc === SHOW_MUSIC_SILENT) {
       a.pause();
-      showMusicStopped = true;
-      showMusicSeekPending = showMusicStartSec() > 0;
+      if (!showMusicWant) {
+        showMusicStopped = true;
+        showMusicSeekPending = showMusicStartSec() > 0;
+      }
     }
     updateShowMusicUI();
   };
@@ -582,9 +665,12 @@ function primeShowMusic(){
 }
 function startShowMusic(){
   showMusicWant = true;
-  if (!SHOW_MUSIC.loaded) fetchCoupleData();
+  fetchCoupleData();   // link musik terbaru dari spreadsheet, tanpa refresh
   if (!SHOW_MUSIC.src) { updateShowMusicUI(); return; }
-  if (showMusicFailed) { showMusicIdx = 0; showMusicFailed = false; syncShowMusicSource(true, true); }
+  if (showMusicFailed) {
+    showMusicIdx = 0; showMusicFailed = false; resetShowMusicProxy();
+    syncShowMusicSource(true, true);
+  }
   else syncShowMusicSource(true);
   if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
   showMusicStopped = false;
@@ -602,6 +688,7 @@ function stopShowMusic(){
   updateShowMusicUI();
 }
 $("showMusicBtn").addEventListener("click", () => {
+  revealShowControls();
   if (!SHOW_MUSIC.src) return;
   if (showAudio && !showAudio.paused) {
     showMusicWant = false;         // jeda manual: posisi dipertahankan
@@ -610,8 +697,10 @@ $("showMusicBtn").addEventListener("click", () => {
     return;
   }
   showMusicWant = true;
-  if (showMusicFailed) { showMusicIdx = 0; showMusicFailed = false; syncShowMusicSource(true, true); }
-  else syncShowMusicSource(true);
+  if (showMusicFailed) {
+    showMusicIdx = 0; showMusicFailed = false; resetShowMusicProxy();
+    syncShowMusicSource(true, true);
+  } else syncShowMusicSource(true);
   if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
   showMusicStopped = false;
   playShowMusic();
@@ -635,6 +724,7 @@ function fetchCoupleData(){
       renderCoupleHeader();
       draw();
       syncShowMusicSource(false);
+      if (showMusicWant && !SHOW_MUSIC.src) stopShowMusic();
       /* Data musik tiba setelah slideshow terlanjur mulai: langsung putar. */
       if (showMusicWant && SHOW_MUSIC.src) {
         if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
@@ -1501,6 +1591,25 @@ $("light").addEventListener("click", () => $("light").classList.remove("open"));
 /* ---------- Slideshow operator ---------- */
 let showPhotos = [], showIndex = 0, showTimer = null, showRefresh = null, operatorPin = "";
 let showToken = 0, showShownId = "";
+let showKnownIds = new Set(), showNewQueue = [], showRefreshing = false;
+let showControlsTimer = null, showNewTimer = null;
+const SHOW_REFRESH_MS = 5000;
+
+function revealShowControls(){
+  $("show").classList.remove("controls-hidden");
+  clearTimeout(showControlsTimer);
+  if ($("show").classList.contains("open")) {
+    showControlsTimer = setTimeout(() => {
+      $("show").classList.add("controls-hidden");
+    }, 4000);
+  }
+}
+function flashShowNew(){
+  const el = $("showNew");
+  el.classList.add("show");
+  clearTimeout(showNewTimer);
+  showNewTimer = setTimeout(() => el.classList.remove("show"), 3500);
+}
 
 function showCurrent(){
   if (!showPhotos.length) return;
@@ -1529,27 +1638,52 @@ function showCurrent(){
   pre.src = p.thumbnail;
   if (pre.complete) apply();
 }
-function showStep(d){
+function showAdvance(d){
   if (!showPhotos.length) return;
+  /* Foto baru yang masuk saat slideshow jalan tampil berikutnya,
+     tidak menunggu putaran sampai ke awal lagi. */
+  if (d > 0 && showNewQueue.length) {
+    const nextId = showNewQueue.shift();
+    const idx = showPhotos.findIndex(x => x.id === nextId);
+    if (idx >= 0) { showIndex = idx; showCurrent(); return; }
+  }
   showIndex = (showIndex + d + showPhotos.length) % showPhotos.length;
   showCurrent();
+}
+function showStep(d){
+  showAdvance(d);
   restartShowTimer();
+  revealShowControls();
 }
 function restartShowTimer(){
   clearInterval(showTimer);
-  showTimer = setInterval(() => {
-    showIndex = (showIndex + 1) % Math.max(showPhotos.length, 1);
-    showCurrent();
-  }, 5000);
+  showTimer = setInterval(() => showAdvance(1), 5000);
+}
+function scheduleShowRefresh(){
+  clearTimeout(showRefresh);
+  if (!$("show").classList.contains("open")) return;
+  showRefresh = setTimeout(refreshShow, SHOW_REFRESH_MS);
 }
 async function refreshShow(){
+  if (showRefreshing || !$("show").classList.contains("open")) return;
+  showRefreshing = true;
   try {
     const r = await apiPost("photobooth_slideshow", { pin: operatorPin });
     if (r && r.success && r.photos && r.photos.length) {
       const currentId = showPhotos[showIndex] && showPhotos[showIndex].id;
+      const fresh = r.photos.filter(x => x.id && !showKnownIds.has(x.id));
       showPhotos = r.photos;
+      showPhotos.forEach(x => { if (x.id) showKnownIds.add(x.id); });
       const kept = showPhotos.findIndex(x => x.id === currentId);
       showIndex = kept >= 0 ? kept : showIndex % showPhotos.length;
+      if (fresh.length) {
+        /* Urutan backend terbaru dulu; antrekan dari yang lebih dulu masuk. */
+        fresh.slice().reverse().forEach(x => {
+          if (x.id !== currentId && !showNewQueue.includes(x.id)) showNewQueue.push(x.id);
+          const pre = new Image(); pre.src = x.thumbnail;
+        });
+        flashShowNew();
+      }
       // Foto yang sedang tampil tidak digambar ulang; cukup perbarui nomor.
       if (showPhotos[showIndex].id === showShownId) {
         $("count").textContent = (showIndex + 1) + " / " + showPhotos.length;
@@ -1557,7 +1691,11 @@ async function refreshShow(){
         showCurrent();
       }
     }
-  } catch (e) { /* tetap jalan */ }
+  } catch (e) { /* tetap jalan, coba lagi di polling berikutnya */ }
+  finally {
+    showRefreshing = false;
+    scheduleShowRefresh();
+  }
 }
 
 $("mulai").addEventListener("click", async () => {
@@ -1574,17 +1712,19 @@ $("mulai").addEventListener("click", async () => {
     if (!r.photos || !r.photos.length) throw new Error("Belum ada foto.");
     operatorPin = pin;
     showPhotos = r.photos;
+    showKnownIds = new Set(showPhotos.map(x => x.id).filter(Boolean));
+    showNewQueue = [];
     showIndex = 0;
     m.className = "msg";
     $("show").classList.add("open");
+    revealShowControls();
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});
     }
     showCurrent();
     startShowMusic();   // lagu slideshow otomatis putar
     restartShowTimer();
-    clearInterval(showRefresh);
-    showRefresh = setInterval(refreshShow, 60000);
+    scheduleShowRefresh();   // foto baru masuk sendiri, tanpa refresh operator
   } catch (e) {
     m.textContent = e.message || "Gagal mulai.";
     m.className = "msg err";
@@ -1596,11 +1736,30 @@ $("mulai").addEventListener("click", async () => {
 
 function exitShow(){
   clearInterval(showTimer);
-  clearInterval(showRefresh);
+  clearTimeout(showRefresh);
+  clearTimeout(showControlsTimer);
+  clearTimeout(showNewTimer);
+  showNewQueue = [];
   stopShowMusic();   // lagu berhenti begitu keluar slideshow
-  $("show").classList.remove("open");
+  $("show").classList.remove("open", "controls-hidden");
+  $("showNew").classList.remove("show");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
+$("show").addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  revealShowControls();
+});
+document.addEventListener("fullscreenchange", () => {
+  if (!$("show").classList.contains("open")) return;
+  /* Ukuran layar berubah saat masuk fullscreen: paksa foto mengisi
+     layar baru, kontrol sembunyi lagi setelah notifikasi browser lewat. */
+  const img = $("showImg");
+  requestAnimationFrame(() => {
+    img.style.width = "100%";
+    img.style.height = "100%";
+    revealShowControls();
+  });
+});
 $("exit").addEventListener("click", exitShow);
 $("next").addEventListener("click", () => showStep(1));
 $("prev").addEventListener("click", () => showStep(-1));
@@ -1612,9 +1771,11 @@ $("hide").addEventListener("click", async () => {
     const r = await apiPost("photobooth_hide", { pin: operatorPin, id: p.id });
     if (!r || !r.success) throw new Error((r && r.message) || "Gagal.");
     showPhotos = showPhotos.filter(x => x.id !== p.id);
+    showNewQueue = showNewQueue.filter(id => id !== p.id);
     if (!showPhotos.length) { exitShow(); return; }
     showIndex = showIndex % showPhotos.length;
     showCurrent();
+    revealShowControls();
   } catch (e) { alert(e.message || "Gagal."); }
 });
 document.addEventListener("keydown", e => {
