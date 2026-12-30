@@ -341,13 +341,14 @@ async function apiPost(action, data){
 }
 
 /* ---------- Tab ---------- */
+function showPage(page){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === page));
+  if (page === "galeri") loadGallery();
+  window.scrollTo({ top:0 });
+}
 document.querySelectorAll("nav.tabs button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b === btn));
-    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === btn.dataset.page));
-    if (btn.dataset.page === "galeri") loadGallery();
-    window.scrollTo({ top:0 });
-  });
+  btn.addEventListener("click", () => showPage(btn.dataset.page));
 });
 
 /* ---------- Kode tamu (?k=) ---------- */
@@ -418,7 +419,7 @@ const images = [null,null,null,null,null,null];
 
 function slotsFor(key){
   const L=LAYOUTS[key], strip=L.w<1000;
-  const x=strip?64:72, y=strip?210:250, w=L.w-x*2, h=L.h-y-(strip?430:430), g=strip?22:24;
+  const x=strip?64:72, y=strip?210:250, w=L.w-x*2, h=L.h-y-500, g=strip?22:24;
   if(key==="besar") return [{x,y,w,h}];
   if(key==="tumpuk"){const hh=(h-g)/2;return[{x,y,w,h:hh},{x,y:y+hh+g,w,h:hh}];}
   if(key==="samping"){const bw=(w-g)/2;return[{x,y,w:bw,h},{x:x+bw+g,y,w:bw,h}];}
@@ -448,15 +449,22 @@ function drawCover(img, s){
 function wrapText(text, maxWidth, maxLines){
   const words = String(text || "").trim().split(/\s+/).filter(Boolean);
   const lines = [];
-  let line = "";
+  let line = "", consumed = 0;
   for (const word of words) {
     const test = line ? line + " " + word : word;
-    if (ctx.measureText(test).width <= maxWidth || !line) line = test;
-    else { lines.push(line); line = word; if (lines.length === maxLines) break; }
+    if (ctx.measureText(test).width <= maxWidth) { line = test; consumed++; }
+    else if (!line) { line = word; consumed++; }
+    else {
+      lines.push(line);
+      if (lines.length === maxLines) { line = ""; break; }
+      line = word; consumed++;
+    }
   }
   if (line && lines.length < maxLines) lines.push(line);
-  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
-    lines[maxLines-1] = lines[maxLines-1].replace(/\s*\S*$/, "") + "…";
+  if (consumed < words.length && lines.length) {
+    let last = lines[lines.length-1];
+    while (last && ctx.measureText(last + "…").width > maxWidth) last = last.replace(/\s*\S+$/, "");
+    lines[lines.length-1] = last + "…";
   }
   return lines;
 }
@@ -512,14 +520,14 @@ function draw(){
     // Postcard elegan: garis tipis + garis kaki
     ctx.lineWidth = 2; roundRect(ctx, 34, 34, W-68, H-68, 18); ctx.stroke();
     ctx.lineWidth = 1; roundRect(ctx, 46, 46, W-92, H-92, 14); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(90, H-430); ctx.lineTo(W-90, H-430); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(90, H-500); ctx.lineTo(W-90, H-500); ctx.stroke();
   } else if (t.style === "newspaper") {
     // Koran vintage: garis ganda atas-bawah
     ctx.lineWidth = 3; roundRect(ctx, 34, 34, W-68, H-68, 10); ctx.stroke();
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(60, 92); ctx.lineTo(W-60, 92); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(60, W<1000?198:238); ctx.lineTo(W-60, W<1000?198:238); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(60, H-430); ctx.lineTo(W-60, H-430); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(60, H-500); ctx.lineTo(W-60, H-500); ctx.stroke();
   } else if (t.style === "arch") {
     // Lengkung arch di bagian atas
     ctx.lineWidth = 4; ctx.beginPath();
@@ -620,19 +628,34 @@ function draw(){
   // Kaki: script mempelai + nama tamu + pesan + tanggal
   const nama = $("nama").value.trim();
   const pesan = $("pesan").value.trim();
-  const fy = H - (W<1000?360:390);
+  const fy = H - 460;
   ctx.fillStyle=t.soft;ctx.font="600 25px Georgia,serif";
   ctx.fillText("T H E   W E D D I N G   O F",W/2,fy,W-200);
   ctx.fillStyle=t.text;
   ctx.font="italic 700 "+(W<1000?76:92)+"px 'Segoe Script','Brush Script MT',Georgia,cursive";
   ctx.fillText("Farid & Wita",W/2,fy+92,W-160);
   goldFlourish(W/2,fy+128,W<1000?280:380,t);
-  ctx.font="600 34px Georgia,serif";ctx.fillStyle=t.text;
-  ctx.fillText(nama||"Nama Kamu",W/2,fy+184,W-180);
-  ctx.fillStyle=t.soft;ctx.font="italic 30px Georgia,serif";
-  wrapText(pesan,W-220,2).forEach((line,i)=>ctx.fillText(line,W/2,fy+230+i*38,W-180));
-  ctx.globalAlpha=.9;ctx.fillStyle=t.text;ctx.font="600 27px Georgia,serif";
-  ctx.fillText(kata.footer,W/2,H-58,W-180);ctx.globalAlpha=1;
+  ctx.fillStyle=t.text;
+  let namaSize=36;
+  ctx.font="600 "+namaSize+"px Georgia,serif";
+  while(namaSize>22 && ctx.measureText(nama||"Nama Kamu").width>W-200){namaSize-=2;ctx.font="600 "+namaSize+"px Georgia,serif";}
+  ctx.fillText(nama||"Nama Kamu",W/2,fy+184);
+  // Pesan panjang: font otomatis mengecil + wrap sampai 3 baris, tidak menabrak footer
+  ctx.fillStyle=t.soft;
+  let pesanSize=32, pesanLines=[];
+  while(pesanSize>=19){
+    ctx.font="italic "+pesanSize+"px Georgia,serif";
+    pesanLines=wrapText(pesan,W-240,3);
+    const utuh=pesanLines.join(" ").replace(/…$/,"").trim();
+    if(!pesan || utuh.length>=pesan.replace(/\s+/g," ").length-1) break;
+    pesanSize-=2;
+  }
+  ctx.font="italic "+pesanSize+"px Georgia,serif";
+  const lineH=Math.round(pesanSize*1.28);
+  pesanLines.forEach((line,i)=>ctx.fillText(line,W/2,fy+228+i*lineH));
+  // Footer terima kasih/tanggal jauh dari tepi bawah
+  ctx.globalAlpha=.92;ctx.fillStyle=t.text;ctx.font="600 27px Georgia,serif";
+  ctx.fillText(kata.footer,W/2,H-104,W-180);ctx.globalAlpha=1;
 }
 
 const framesForLayout = key => FRAMES.map((f,i)=>({f,i})).filter(({f}) => f.layouts.includes(key));
@@ -803,6 +826,7 @@ $("kirim").addEventListener("click", async () => {
     $("step2").classList.remove("open");
     $("step1").classList.remove("hide");
     showMsg("Foto terkirim. Terima kasih!", true);
+    showPage("galeri");
   } catch (e) {
     showMsg(e.message || "Gagal terkirim. Coba lagi.", false);
   } finally {
