@@ -362,7 +362,7 @@
     <div class="card">
       <h2>Galeri</h2>
       <div class="grid" id="grid"></div>
-      <div class="empty" id="galeriEmpty" style="display:none">Belum ada foto atau pesan video.</div>
+      <div class="empty" id="galeriEmpty" style="display:none">Belum ada foto.</div>
       <button type="button" class="btn ghost" id="refresh">Muat Ulang</button>
     </div>
   </section>
@@ -474,6 +474,31 @@ let showAudio = null, showMusicCandidates = [], showMusicIdx = 0, showMusicSrc =
 let showMusicWant = false, showMusicFailed = false;
 let showMusicSeekPending = false, showMusicStopped = true;
 let showMusicProxyUrl = "", showMusicProxyLoading = false, showMusicProxyTried = false;
+const SHOW_MUSIC_VOLUME = 1;
+const SHOW_MUSIC_DUCK_VOLUME = 0.12;
+let showMusicDucked = false, showMusicFadeTimer = null;
+function showMusicTargetVolume(){
+  return showMusicDucked ? SHOW_MUSIC_DUCK_VOLUME : SHOW_MUSIC_VOLUME;
+}
+function fadeShowMusicVolume(){
+  clearInterval(showMusicFadeTimer);
+  if (!showAudio) return;
+  const target = showMusicTargetVolume();
+  showMusicFadeTimer = setInterval(() => {
+    if (!showAudio) { clearInterval(showMusicFadeTimer); return; }
+    const diff = target - showAudio.volume;
+    if (Math.abs(diff) <= 0.03) {
+      showAudio.volume = target;
+      clearInterval(showMusicFadeTimer);
+      return;
+    }
+    showAudio.volume = Math.max(0, Math.min(1, showAudio.volume + Math.sign(diff) * 0.03));
+  }, 40);
+}
+function setShowMusicDucked(ducked){
+  showMusicDucked = !!ducked;
+  fadeShowMusicVolume();
+}
 const SHOW_MUSIC_SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function showMusicDriveId(u){
   const m = String(u || "").match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)|drive\.usercontent\.google\.com\/download\?(?:[^#]*&)?id=)([\w-]{10,})/i);
@@ -526,7 +551,7 @@ function ensureShowAudio(){
   if (showAudio) return showAudio;
   const a = new Audio();
   showAudio = a;
-  a.loop = false; a.volume = 1; a.preload = "auto";
+  a.loop = false; a.volume = showMusicTargetVolume(); a.preload = "auto";
   a.addEventListener("play", updateShowMusicUI);
   a.addEventListener("pause", updateShowMusicUI);
   a.addEventListener("playing", () => { updateShowMusicUI(); seekShowMusicAfterPlaying(a); });
@@ -630,7 +655,7 @@ function playShowMusic(){
   if (!showAudio || !SHOW_MUSIC.src) return;
   const a = showAudio;
   a.muted = false;
-  a.volume = 1;
+  fadeShowMusicVolume();
   const attempt = retried => {
     if (showAudio !== a || !showMusicWant || !a.paused) return;
     let p;
@@ -695,6 +720,9 @@ function startShowMusic(){
 }
 function stopShowMusic(){
   showMusicWant = false;
+  showMusicDucked = false;
+  clearInterval(showMusicFadeTimer);
+  if (showAudio) showAudio.volume = SHOW_MUSIC_VOLUME;
   showMusicStopped = true;
   showMusicSeekPending = showMusicStartSec() > 0;
   if (showAudio) {
@@ -1535,9 +1563,10 @@ $("kirim").addEventListener("click", async () => {
 const liked = new Set(JSON.parse(localStorage.getItem("pb_liked") || "[]"));
 let gallery = [];
 
-/* Pesan video tamu (dari undangan, tanpa frame): file-nya diambil
-   lewat backend sebagai base64 lalu diputar sebagai blob, pola yang
-   sama dengan musik slideshow. Cache per id selama halaman dibuka. */
+/* Pesan video tamu (dari undangan, tanpa frame) hanya tampil di
+   slideshow operator, tidak di galeri supaya galeri ringan. File-nya
+   diambil lewat backend sebagai base64 lalu diputar sebagai blob,
+   pola yang sama dengan musik slideshow. Cache per id selama halaman dibuka. */
 const videoBlobCache = new Map();
 async function videoBlobUrl(p){
   if (videoBlobCache.has(p.id)) return videoBlobCache.get(p.id);
@@ -1556,7 +1585,9 @@ const durLabel = p => "0:" + String(Math.round(p.durasi || 0)).padStart(2, "0");
 async function loadGallery(){
   try {
     const r = await apiGet("api=photobooth_list&limit=60");
-    gallery = (r && r.photos) || [];
+    // Backend sudah menyaring video; saring lagi sebagai pengaman
+    // agar pesan video tidak pernah tampil/memuat thumbnail di galeri.
+    gallery = ((r && r.photos) || []).filter(p => !isVideo(p));
   } catch (e) { gallery = []; }
   renderGallery();
 }
@@ -1649,7 +1680,7 @@ let showPhotos = [], showIndex = 0, showTimer = null, showRefresh = null, operat
 let showToken = 0, showShownId = "";
 let showKnownIds = new Set(), showNewQueue = [], showRefreshing = false;
 let showControlsTimer = null, showNewTimer = null;
-let showVideoMusicPaused = false, showVideoFallback = null;
+let showVideoFallback = null;
 const SHOW_REFRESH_MS = 5000;
 
 function revealShowControls(){
@@ -1668,16 +1699,16 @@ function flashShowNew(){
   showNewTimer = setTimeout(() => el.classList.remove("show"), 3500);
 }
 
-function stopShowVideo(){
+function stopShowVideo(keepMusicDucked){
   clearTimeout(showVideoFallback);
   const vid = $("showVideo");
+  vid.onended = null;
+  vid.onloadedmetadata = null;
+  vid.onplaying = null;
   vid.pause();
   vid.removeAttribute("src");
   vid.style.display = "none";
-  if (showVideoMusicPaused) {
-    showVideoMusicPaused = false;
-    if ($("show").classList.contains("open") && showMusicWant) playShowMusic();
-  }
+  if (!keepMusicDucked) setShowMusicDucked(false);
 }
 function showCurrent(){
   if (!showPhotos.length) return;
@@ -1686,11 +1717,12 @@ function showCurrent(){
   const p = showPhotos[idx];
   const img = $("showImg");
   const token = ++showToken;
-  stopShowVideo();
+  stopShowVideo(isVideo(p));
   if (isVideo(p)) {
-    // Pesan video tampil full layar bersuara; lagu slideshow jeda
-    // selama video bunyi, lalu lanjut lagi. Timer 5 detik tidak
-    // memotong video: pindah saat video selesai (atau fallback).
+    // Pesan video tampil full layar bersuara sampai habis; lagu
+    // slideshow tidak berhenti, volumenya diperkecil otomatis
+    // selama video berputar lalu kembali penuh. Timer 5 detik tidak
+    // memotong video: pindah hanya saat video benar-benar selesai.
     img.style.display = "none";
     const vid = $("showVideo");
     vid.style.display = "block";
@@ -1698,21 +1730,33 @@ function showCurrent(){
     $("showPesan").textContent = p.pesan || "";
     $("count").textContent = (idx + 1) + " / " + showPhotos.length;
     showShownId = p.id || "";
-    if (showAudio && !showAudio.paused) {
-      showAudio.pause();
-      showVideoMusicPaused = true;
-      updateShowMusicUI();
-    }
+    setShowMusicDucked(true);
     const advance = () => {
       if (token !== showToken || !$("show").classList.contains("open")) return;
       showAdvance(1, true);
       restartShowTimer();
     };
     vid.onended = advance;
+    /* Fallback hanya bila video gagal berputar/selesai. Hitung dari
+       durasi asli setelah metadata terbaca dan video mulai berputar,
+       bukan dari saat file mulai diunduh, supaya video yang lambat
+       termuat tetap tampil sampai habis dan tidak terpotong timer. */
+    const armFallback = () => {
+      if (token !== showToken) return;
+      clearTimeout(showVideoFallback);
+      const actual = isFinite(vid.duration) && vid.duration > 0
+        ? vid.duration : (p.durasi || 20);
+      const remaining = Math.max(0, actual - (vid.currentTime || 0));
+      showVideoFallback = setTimeout(advance, (remaining + 10) * 1000);
+    };
+    vid.onloadedmetadata = armFallback;
+    vid.onplaying = armFallback;
     clearTimeout(showVideoFallback);
-    showVideoFallback = setTimeout(advance, ((p.durasi || 20) + 10) * 1000);
+    // Batas longgar khusus kegagalan unduh sebelum metadata tersedia.
+    showVideoFallback = setTimeout(advance, ((p.durasi || 20) + 60) * 1000);
     videoBlobUrl(p).then(url => {
       if (token !== showToken) return;
+      vid.muted = false;
       vid.src = url;
       vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
     }).catch(() => { /* fallback timer tetap memindahkan */ });
