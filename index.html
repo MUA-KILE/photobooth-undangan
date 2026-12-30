@@ -510,7 +510,7 @@ function ensureShowAudio(){
   if (showAudio) return showAudio;
   const a = new Audio();
   showAudio = a;
-  a.loop = false; a.volume = 0.55; a.preload = "auto";
+  a.loop = false; a.volume = 1; a.preload = "auto";
   a.addEventListener("play", updateShowMusicUI);
   a.addEventListener("pause", updateShowMusicUI);
   a.addEventListener("playing", () => { updateShowMusicUI(); seekShowMusicAfterPlaying(a); });
@@ -614,7 +614,7 @@ function playShowMusic(){
   if (!showAudio || !SHOW_MUSIC.src) return;
   const a = showAudio;
   a.muted = false;
-  a.volume = 0.55;
+  a.volume = 1;
   const attempt = retried => {
     if (showAudio !== a || !showMusicWant || !a.paused) return;
     let p;
