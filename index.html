@@ -59,6 +59,7 @@
   .mini.mosaik i:first-child{grid-column:1/3}
   .mini.grid4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
   .mini.strip4{grid-template-rows:repeat(4,1fr)}
+  .mini.grid6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
   .frames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .chip{border:1.5px solid #d8cfb8;background:#fff;border-radius:999px;padding:8px 12px;
@@ -74,7 +75,7 @@
     border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
   }
   .slot-btn.filled{border-style:solid;background:#eef6f0}
-  #preview{width:100%;height:auto;display:block;border-radius:14px;margin-top:14px;
+  #preview{width:auto;max-width:100%;max-height:82vh;height:auto;display:block;margin-inline:auto;border-radius:14px;margin-top:14px;
     box-shadow:0 6px 20px rgba(6,63,46,.25)}
   .btn{
     display:block;width:100%;border:0;border-radius:999px;cursor:pointer;
@@ -88,7 +89,7 @@
   .msg.err{display:block;background:#fbe9e7;color:#7c2d12}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .photo{background:#fff;border:1px solid #e7ddc4;border-radius:16px;overflow:hidden}
-  .photo img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;cursor:pointer;background:#e9dfc6}
+  .photo img{width:100%;height:auto;max-height:520px;object-fit:contain;display:block;cursor:pointer;background:#e9dfc6}
   .photo .meta{padding:10px 12px 12px}
   .photo .nama{font-weight:700;font-size:14px;color:var(--emerald)}
   .photo .pesan{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
@@ -169,13 +170,14 @@
           <h2>Pilih Foto</h2>
           <label>Layout</label>
           <div class="layouts" id="layouts">
-            <button type="button" class="layout-btn active" data-layout="besar"><span class="mini besar"><i></i></span>1 Besar</button>
-            <button type="button" class="layout-btn" data-layout="tumpuk"><span class="mini tumpuk"><i></i><i></i></span>2 Tumpuk</button>
+            <button type="button" class="layout-btn active" data-layout="besar"><span class="mini besar"><i></i></span>Postcard 1</button>
+            <button type="button" class="layout-btn" data-layout="tumpuk"><span class="mini tumpuk"><i></i><i></i></span>Postcard 2</button>
             <button type="button" class="layout-btn" data-layout="samping"><span class="mini samping"><i></i><i></i></span>2 Samping</button>
             <button type="button" class="layout-btn" data-layout="strip3"><span class="mini strip3"><i></i><i></i><i></i></span>Strip 3</button>
             <button type="button" class="layout-btn" data-layout="mosaik"><span class="mini mosaik"><i></i><i></i><i></i></span>Mosaik 3</button>
             <button type="button" class="layout-btn" data-layout="grid4"><span class="mini grid4"><i></i><i></i><i></i><i></i></span>Grid 4</button>
             <button type="button" class="layout-btn" data-layout="strip4"><span class="mini strip4"><i></i><i></i><i></i><i></i></span>Strip 4</button>
+            <button type="button" class="layout-btn" data-layout="grid6"><span class="mini grid6"><i></i><i></i><i></i><i></i><i></i><i></i></span>Grid 6</button>
           </div>
           <label>Frame</label>
           <div class="frames" id="frames"></div>
@@ -290,14 +292,15 @@ if (/^[A-Z0-9]{4,12}$/.test(guestCode)) {
 }
 
 /* ---------- Canvas frame ---------- */
-const W = 1200, H = 1500;
+let W = 1200, H = 1800;
 const canvas = $("preview"), ctx = canvas.getContext("2d");
 let layout = "besar";
 let frameIndex = 0;
 let wordIndex = 1;
 const LAYOUTS = {
-  besar:{count:1}, tumpuk:{count:2}, samping:{count:2},
-  strip3:{count:3}, mosaik:{count:3}, grid4:{count:4}, strip4:{count:4}
+  besar:{count:1,w:1200,h:1800}, tumpuk:{count:2,w:1200,h:1800}, samping:{count:2,w:1200,h:1800},
+  strip3:{count:3,w:800,h:2400}, mosaik:{count:3,w:1200,h:1800},
+  grid4:{count:4,w:1200,h:1800}, strip4:{count:4,w:800,h:2800}, grid6:{count:6,w:1200,h:1800}
 };
 // 3 frame tiap layout: warna + gaya garis berbeda
 const FRAMES = {
@@ -339,6 +342,11 @@ const FRAMES = {
     {name:"Emerald Gold", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:14},
     {name:"Putih Bersih", bg:["#ffffff","#eef2ee"], accent:"#0a5c42", soft:"#063f2e", text:"#17352a", style:"thin", radius:10},
     {name:"Cokelat Hangat", bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", radius:18}
+  ],
+  grid6:[
+    {name:"Marun Bunga", bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"floral", radius:14, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+    {name:"Emerald Bunga", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+    {name:"Ivory Bunga", bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"floral", radius:10, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"}
   ]
 };
 // Variasi kata-kata di dalam frame, simple saja
@@ -350,40 +358,20 @@ const WORDS = [
 ];
 const PESAN_CEPAT = ["Selamat ya!", "Bahagia selalu", "Sakinah, mawaddah, warahmah", "Langgeng terus ya"];
 const photoCount = () => LAYOUTS[layout].count;
-const theme = () => FRAMES[layout][frameIndex];
-const images = [null, null, null, null];
+const theme = () => Object.assign({flower:"#e8a2a8",flower2:"#f6d7b8",leaf:"#7d9b6a"}, FRAMES[layout][frameIndex]);
+const images = [null,null,null,null,null,null];
 
 function slotsFor(key){
-  const x = 90, y = 270, w = W - 180, h = 950, g = 24;
-  if (key === "besar") return [{x, y, w, h}];
-  if (key === "tumpuk") {
-    const hh = (h - g) / 2;
-    return [{x, y, w, h:hh}, {x, y:y+hh+g, w, h:hh}];
-  }
-  if (key === "samping") {
-    const bw = (w - g) / 2;
-    return [{x, y, w:bw, h}, {x:x+bw+g, y, w:bw, h}];
-  }
-  if (key === "strip3" || key === "strip4") {
-    const n = key === "strip3" ? 3 : 4;
-    const sx = 240, sw = W - 480, hh = (h - g*(n-1)) / n;
-    return Array.from({length:n}, (_,i) => ({x:sx, y:y+i*(hh+g), w:sw, h:hh}));
-  }
-  if (key === "mosaik") {
-    const topH = 540, botH = h - topH - g, bw = (w - g) / 2;
-    return [
-      {x, y, w, h:topH},
-      {x, y:y+topH+g, w:bw, h:botH},
-      {x:x+bw+g, y:y+topH+g, w:bw, h:botH}
-    ];
-  }
-  const bw = (w - g) / 2, bh = (h - g) / 2; // grid4
-  return [
-    {x, y, w:bw, h:bh},
-    {x:x+bw+g, y, w:bw, h:bh},
-    {x, y:y+bh+g, w:bw, h:bh},
-    {x:x+bw+g, y:y+bh+g, w:bw, h:bh}
-  ];
+  const L=LAYOUTS[key], strip=L.w<1000;
+  const x=strip?64:72, y=strip?210:250, w=L.w-x*2, h=L.h-y-(strip?430:430), g=strip?22:24;
+  if(key==="besar") return [{x,y,w,h}];
+  if(key==="tumpuk"){const hh=(h-g)/2;return[{x,y,w,h:hh},{x,y:y+hh+g,w,h:hh}];}
+  if(key==="samping"){const bw=(w-g)/2;return[{x,y,w:bw,h},{x:x+bw+g,y,w:bw,h}];}
+  if(key==="strip3"||key==="strip4"){const n=LAYOUTS[key].count,hh=(h-g*(n-1))/n;return Array.from({length:n},(_,i)=>({x,y:y+i*(hh+g),w,h:hh}));}
+  if(key==="mosaik"){const topH=h*.56,botH=h-topH-g,bw=(w-g)/2;return[{x,y,w,h:topH},{x,y:y+topH+g,w:bw,h:botH},{x:x+bw+g,y:y+topH+g,w:bw,h:botH}];}
+  const rows=key==="grid6"?3:2,bw=(w-g)/2,bh=(h-g*(rows-1))/rows,out=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<2;c++)out.push({x:x+c*(bw+g),y:y+r*(bh+g),w:bw,h:bh});
+  return out;
 }
 
 function roundRect(c, x, y, w, h, r){
@@ -418,7 +406,36 @@ function wrapText(text, maxWidth, maxLines){
   return lines;
 }
 
+function flower(cx,cy,r,petal,center,rot){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot||0);
+  for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.fillStyle=petal;ctx.globalAlpha=.92;
+    ctx.beginPath();ctx.ellipse(0,-r*.62,r*.42,r*.68,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+  ctx.globalAlpha=1;ctx.fillStyle=center;ctx.beginPath();ctx.arc(0,0,r*.34,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.arc(-r*.1,-r*.1,r*.12,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function leaf(cx,cy,len,ang,color){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);ctx.fillStyle=color;ctx.globalAlpha=.9;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len*.5,-len*.28,len,0);ctx.quadraticCurveTo(len*.5,len*.28,0,0);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(len-4,0);ctx.stroke();ctx.restore();
+}
+function floralCluster(cx,cy,scale,t,flip){
+  const f=flip?-1:1;
+  leaf(cx,cy,120*scale,.5*f,t.leaf);leaf(cx,cy,105*scale,-.35*f,t.leaf);leaf(cx,cy,90*scale,1.05*f,t.leaf);
+  flower(cx+38*f*scale,cy-18*scale,46*scale,t.flower,t.accent,.4);
+  flower(cx+92*f*scale,cy+28*scale,34*scale,t.flower2,t.accent,1.1);
+  flower(cx-8*f*scale,cy+48*scale,28*scale,t.flower2,t.accent,2);
+  ctx.fillStyle=t.accent;
+  [[118,0],[142,34],[96,-52]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(cx+dx*f*scale,cy+dy*scale,6*scale,0,Math.PI*2);ctx.fill();});
+}
+function goldFlourish(cx,cy,w,t){
+  ctx.strokeStyle=t.accent;ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(cx-w/2,cy);ctx.quadraticCurveTo(cx-w/4,cy-18,cx,cy);ctx.quadraticCurveTo(cx+w/4,cy+18,cx+w/2,cy);ctx.stroke();
+  ctx.fillStyle=t.accent;ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);ctx.fillRect(-8,-8,16,16);ctx.restore();
+}
+
 function draw(){
+  const L=LAYOUTS[layout]; W=L.w; H=L.h;
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const t = theme();
   const grad = ctx.createLinearGradient(0, 0, W, H);
   grad.addColorStop(0, t.bg[0]);
@@ -440,14 +457,14 @@ function draw(){
     // Postcard elegan: garis tipis + garis kaki
     ctx.lineWidth = 2; roundRect(ctx, 34, 34, W-68, H-68, 18); ctx.stroke();
     ctx.lineWidth = 1; roundRect(ctx, 46, 46, W-92, H-92, 14); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(90, 1246); ctx.lineTo(W-90, 1246); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(90, H-430); ctx.lineTo(W-90, H-430); ctx.stroke();
   } else if (t.style === "newspaper") {
     // Koran vintage: garis ganda atas-bawah
     ctx.lineWidth = 3; roundRect(ctx, 34, 34, W-68, H-68, 10); ctx.stroke();
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(60, 92); ctx.lineTo(W-60, 92); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(60, 238); ctx.lineTo(W-60, 238); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(60, 1246); ctx.lineTo(W-60, 1246); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(60, H-430); ctx.lineTo(W-60, H-430); ctx.stroke();
   } else {
     ctx.lineWidth = 3; roundRect(ctx, 44, 44, W-88, H-88, 30); ctx.stroke();
   }
@@ -459,25 +476,31 @@ function draw(){
     });
   }
 
+  if(t.style!=="newspaper"&&t.style!=="postcard"){
+    floralCluster(58,92,W<1000?.72:.95,t,false);
+    floralCluster(W-58,92,W<1000?.72:.95,t,true);
+    floralCluster(58,H-92,W<1000?.72:.95,t,false);
+    floralCluster(W-58,H-92,W<1000?.72:.95,t,true);
+  }
   // Kepala, kata-kata sesuai pilihan
   const kata = WORDS[wordIndex];
   ctx.textAlign = "center";
   if (t.style === "newspaper") {
     ctx.fillStyle = t.soft;
     ctx.font = "600 24px Georgia, serif";
-    ctx.fillText("EDISI BAHAGIA  •  12 . 06 . 2027", W/2, 80);
+    ctx.fillText("EDISI BAHAGIA  •  12 . 06 . 2027", W/2, 80, W-160);
     ctx.fillStyle = t.text;
-    ctx.font = "700 76px Georgia, serif";
-    ctx.fillText("Farid & Wita", W/2, 190);
+    ctx.font = "700 "+(W<1000?58:76)+"px Georgia, serif";
+    ctx.fillText("Farid & Wita", W/2, 190, W-160);
   } else {
     ctx.fillStyle = t.soft;
     ctx.font = "600 30px Georgia, serif";
-    ctx.fillText(kata.eyebrow, W/2, 140);
+    ctx.fillText(kata.eyebrow, W/2, W<1000?104:140, W-240);
     ctx.fillStyle = t.text;
-    ctx.font = "italic 52px Georgia, serif";
-    ctx.fillText(kata.title, W/2, 202);
+    ctx.font = "italic 700 "+(W<1000?58:72)+"px 'Segoe Script','Brush Script MT',Georgia,cursive";
+    ctx.fillText(kata.title, W/2, W<1000?172:212, W-220);
     ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(W/2-130, 228); ctx.lineTo(W/2+130, 228); ctx.stroke();
+    goldFlourish(W/2, W<1000?198:238, W<1000?260:340, t);
   }
 
   // Foto
@@ -499,22 +522,22 @@ function draw(){
     roundRect(ctx, s.x, s.y, s.w, s.h, t.radius); ctx.stroke();
   });
 
-  // Kaki: nama + pesan + tanggal
+  // Kaki: script mempelai + nama tamu + pesan + tanggal
   const nama = $("nama").value.trim();
   const pesan = $("pesan").value.trim();
-  ctx.fillStyle = t.text;
-  ctx.font = "600 46px Georgia, serif";
-  ctx.fillText(nama || "Nama Kamu", W/2, 1300, W-220);
-  ctx.fillStyle = t.soft;
-  ctx.font = "34px Georgia, serif";
-  wrapText(pesan, W-260, 2).forEach((line, i) => {
-    ctx.fillText(line, W/2, 1352 + i*44);
-  });
-  ctx.globalAlpha = .85;
-  ctx.fillStyle = t.text;
-  ctx.font = "28px Georgia, serif";
-  ctx.fillText(kata.footer, W/2, 1448, W-220);
-  ctx.globalAlpha = 1;
+  const fy = H - (W<1000?360:390);
+  ctx.fillStyle=t.soft;ctx.font="600 25px Georgia,serif";
+  ctx.fillText("T H E   W E D D I N G   O F",W/2,fy,W-200);
+  ctx.fillStyle=t.text;
+  ctx.font="italic 700 "+(W<1000?76:92)+"px 'Segoe Script','Brush Script MT',Georgia,cursive";
+  ctx.fillText("Farid & Wita",W/2,fy+92,W-160);
+  goldFlourish(W/2,fy+128,W<1000?280:380,t);
+  ctx.font="600 34px Georgia,serif";ctx.fillStyle=t.text;
+  ctx.fillText(nama||"Nama Kamu",W/2,fy+184,W-180);
+  ctx.fillStyle=t.soft;ctx.font="italic 30px Georgia,serif";
+  wrapText(pesan,W-220,2).forEach((line,i)=>ctx.fillText(line,W/2,fy+230+i*38,W-180));
+  ctx.globalAlpha=.9;ctx.fillStyle=t.text;ctx.font="600 27px Georgia,serif";
+  ctx.fillText(kata.footer,W/2,H-58,W-180);ctx.globalAlpha=1;
 }
 
 function renderFrames(){
