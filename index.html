@@ -199,11 +199,12 @@
   #step1.hide{display:none}
   .opt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.85fr);gap:6px;margin-top:8px;width:100%}
   .stepper{min-width:0}
-  .stepper .lbl{display:block;font-size:11px;font-weight:700;color:var(--emerald);margin-bottom:3px}
-  .stepper .ctl{display:flex;align-items:stretch;border:1.5px solid #cdbd94;border-radius:10px;background:var(--field);overflow:hidden;min-width:0}
-  .stepper .arr{flex:0 0 24px;min-width:0;border:0;background:rgba(10,92,66,.12);color:var(--emerald);font:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:8px 0}
-  .stepper .arr:active{background:var(--gold2)}
-  .stepper .val{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;line-height:1.15;font-weight:700;color:var(--emerald);padding:7px 1px;min-width:0;overflow-wrap:anywhere}
+  .stepper .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8a6414;margin-bottom:4px}
+  .stepper .ctl{display:flex;align-items:stretch;border:1px solid #c9a24b;border-radius:12px;background:linear-gradient(135deg,#0a5c42,#043326);box-shadow:inset 0 1px 0 rgba(230,200,122,.35),0 4px 12px rgba(4,51,38,.22);overflow:hidden;min-width:0}
+  .stepper .arr{flex:0 0 24px;min-width:0;border:0;background:rgba(230,200,122,.16);color:#e6c87a;font:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:8px 0}
+  .stepper .arr:not(:disabled):active{background:rgba(230,200,122,.38)}
+  .stepper .arr:disabled{opacity:.25;cursor:default;background:transparent}
+  .stepper .val{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;line-height:1.15;font-weight:700;letter-spacing:.02em;color:#f7f1e3;padding:7px 1px;min-width:0;overflow-wrap:anywhere}
   .btn-row{display:flex;gap:8px}
   .btn-row .btn{flex:1}
   @media (min-width:900px){ #preview{max-height:62dvh} }
@@ -234,10 +235,10 @@
             <span class="val" id="frameVal"></span>
             <button type="button" class="arr" id="frameNext" aria-label="Frame berikutnya">›</button>
           </div></div>
-          <div class="stepper"><span class="lbl">Kata</span><div class="ctl">
-            <button type="button" class="arr" id="wordPrev" aria-label="Kata sebelumnya">‹</button>
+          <div class="stepper"><span class="lbl">Ucapan</span><div class="ctl">
+            <button type="button" class="arr" id="wordPrev" aria-label="Ucapan sebelumnya">‹</button>
             <span class="val" id="wordVal"></span>
-            <button type="button" class="arr" id="wordNext" aria-label="Kata berikutnya">›</button>
+            <button type="button" class="arr" id="wordNext" aria-label="Ucapan berikutnya">›</button>
           </div></div>
         </div>
         <div class="slots" id="slots"></div>
@@ -378,34 +379,32 @@ const LAYOUTS = {
   strip3:{count:3,w:800,h:2400}, mosaik:{count:3,w:1200,h:1800},
   grid4:{count:4,w:1200,h:1800}, strip4:{count:4,w:800,h:2800}, grid6:{count:6,w:1200,h:1800}
 };
-// Tiap frame punya layout cocoknya sendiri; dropdown Frame hanya menampilkan yang cocok
+// Tiap layout tepat 3 frame yang cocok untuknya
 const FRAMES = [
-  {name:"Taman Klasik", layouts:["besar","samping","grid6"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:18, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
-  {name:"Marun Bunga", layouts:["tumpuk","grid6","strip4"], bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"dots", deco:"floral", radius:16, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
-  {name:"Ivory Bunga", layouts:["mosaik","grid6"], bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"thin", deco:"floral", radius:12, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"},
-  {name:"Navy Gold", layouts:["besar","tumpuk","grid4"], bg:["#16294d","#0b1830"], accent:"#c9a24b", soft:"#e6c87a", text:"#f3e9cf", style:"double", deco:"corner", radius:10},
-  {name:"Koran Vintage", layouts:["besar","tumpuk","strip3"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
-  {name:"Putih Minimal", layouts:["tumpuk","samping"], bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", deco:"none", radius:6},
-  {name:"Ivory Postcard", layouts:["besar","grid4"], bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", deco:"none", radius:6},
-  {name:"Blush Romance", layouts:["besar","grid4"], bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:32, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
-  {name:"Sage Arch", layouts:["besar","samping"], bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"arch", deco:"corner", radius:10},
-  {name:"Krem Emas", layouts:["tumpuk","strip4"], bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", deco:"corner", radius:18},
-  {name:"Rose Gold", layouts:["samping","mosaik"], bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", deco:"floral", radius:26, flower:"#fff3ee", flower2:"#d98c9a", leaf:"#8aa87a"},
-  {name:"Champagne", layouts:["tumpuk","mosaik","grid6"], bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", deco:"corner", radius:16},
-  {name:"Lavender", layouts:["samping","mosaik"], bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", deco:"floral", radius:24, flower:"#ffffff", flower2:"#b7a6e8", leaf:"#7d9b6a"},
-  {name:"Biru Malam", layouts:["samping","strip4"], bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", deco:"corner", radius:16},
-  {name:"Polaroid Putih", layouts:["grid4","mosaik"], bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", deco:"corner", radius:8},
-  {name:"Cokelat Hangat", layouts:["strip3","grid4"], bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", deco:"floral", radius:18, flower:"#f2c4a0", flower2:"#fff1d6", leaf:"#8aa87a"},
-  {name:"Film Hitam", layouts:["strip3","strip4"], bg:["#232323","#0d0d0d"], accent:"#f2d492", soft:"#d8c9a3", text:"#fff6e0", style:"film", deco:"none", radius:6},
-  {name:"Film Krem", layouts:["strip4","grid4"], bg:["#f6ecd8","#e7d3ac"], accent:"#4a3a1a", soft:"#6b5320", text:"#33270e", style:"film", deco:"none", radius:6},
+  {name:"Taman Klasik", layouts:["besar"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:18, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Marun Bunga", layouts:["tumpuk"], bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"dots", deco:"floral", radius:16, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Ivory Bunga", layouts:["mosaik"], bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"thin", deco:"floral", radius:12, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Navy Gold", layouts:["besar"], bg:["#16294d","#0b1830"], accent:"#c9a24b", soft:"#e6c87a", text:"#f3e9cf", style:"double", deco:"corner", radius:10},
+  {name:"Koran Vintage", layouts:["besar"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
+  {name:"Putih Minimal", layouts:["tumpuk"], bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", deco:"none", radius:6},
+  {name:"Ivory Postcard", layouts:["grid4"], bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", deco:"none", radius:6},
+  {name:"Blush Romance", layouts:["grid4"], bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:32, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Sage Arch", layouts:["samping"], bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"arch", deco:"corner", radius:10},
+  {name:"Krem Emas", layouts:["tumpuk"], bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", deco:"corner", radius:18},
+  {name:"Rose Gold", layouts:["samping"], bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", deco:"floral", radius:26, flower:"#fff3ee", flower2:"#d98c9a", leaf:"#8aa87a"},
+  {name:"Champagne", layouts:["grid6"], bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", deco:"corner", radius:16},
+  {name:"Lavender", layouts:["mosaik"], bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", deco:"floral", radius:24, flower:"#ffffff", flower2:"#b7a6e8", leaf:"#7d9b6a"},
+  {name:"Biru Malam", layouts:["samping"], bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", deco:"corner", radius:16},
+  {name:"Polaroid Putih", layouts:["grid4"], bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", deco:"corner", radius:8},
+  {name:"Cokelat Hangat", layouts:["grid6"], bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", deco:"floral", radius:18, flower:"#f2c4a0", flower2:"#fff1d6", leaf:"#8aa87a"},
+  {name:"Film Hitam", layouts:["strip3"], bg:["#232323","#0d0d0d"], accent:"#f2d492", soft:"#d8c9a3", text:"#fff6e0", style:"film", deco:"none", radius:6},
+  {name:"Film Krem", layouts:["strip4"], bg:["#f6ecd8","#e7d3ac"], accent:"#4a3a1a", soft:"#6b5320", text:"#33270e", style:"film", deco:"none", radius:6},
   {name:"Strip Blush", layouts:["strip3"], bg:["#f7dfe0","#eab0b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:28, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
-  {name:"Strip Emerald", layouts:["strip3","strip4"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
-  {name:"Tiket Krem", layouts:["tumpuk","strip3"], bg:["#fdf6e3","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"ticket", deco:"none", radius:10},
-  {name:"Tiket Pink", layouts:["strip4","samping"], bg:["#fdeef0","#f3cdd4"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"ticket", deco:"none", radius:10},
-  {name:"Renda Krem", layouts:["mosaik","besar"], bg:["#fffaf0","#f1e3c8"], accent:"#c9a24b", soft:"#8a6414", text:"#4a3a1a", style:"lace", deco:"floral", radius:20, flower:"#e8a2a8", flower2:"#fff1d6", leaf:"#7d9b6a"},
-  {name:"Arch Blush", layouts:["samping","mosaik"], bg:["#f6e3dd","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"arch", deco:"floral", radius:24, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
-  {name:"Koran Grid", layouts:["grid6","grid4"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
-  {name:"Sage Grid", layouts:["grid6","grid4"], bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"thin", deco:"corner", radius:10}
+  {name:"Strip Emerald", layouts:["strip4"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Tiket Krem", layouts:["strip3"], bg:["#fdf6e3","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"ticket", deco:"none", radius:10},
+  {name:"Tiket Pink", layouts:["strip4"], bg:["#fdeef0","#f3cdd4"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"ticket", deco:"none", radius:10},
+  {name:"Renda Krem", layouts:["mosaik"], bg:["#fffaf0","#f1e3c8"], accent:"#c9a24b", soft:"#8a6414", text:"#4a3a1a", style:"lace", deco:"floral", radius:20, flower:"#e8a2a8", flower2:"#fff1d6", leaf:"#7d9b6a"},
+  {name:"Koran Grid", layouts:["grid6"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
 ];
 // Variasi kata-kata di dalam frame, simple saja
 const WORDS = [
@@ -671,23 +670,38 @@ const LAYOUT_ORDER = [
 ];
 function renderSteppers(){
   ensureFrameForLayout();
-  $("layoutVal").textContent = (LAYOUT_ORDER.find(([k]) => k === layout) || [])[1] || layout;
+  const li = LAYOUT_ORDER.findIndex(([k]) => k === layout);
+  const cocok = framesForLayout(layout);
+  const fi = cocok.findIndex(({i}) => i === frameIndex);
+  $("layoutVal").textContent = (LAYOUT_ORDER[li] || [])[1] || layout;
   $("frameVal").textContent = FRAMES[frameIndex].name;
   $("wordVal").textContent = WORDS[wordIndex].name;
+  $("layoutPrev").disabled = li <= 0;
+  $("layoutNext").disabled = li >= LAYOUT_ORDER.length - 1;
+  $("framePrev").disabled = fi <= 0;
+  $("frameNext").disabled = fi >= cocok.length - 1;
+  $("wordPrev").disabled = wordIndex <= 0;
+  $("wordNext").disabled = wordIndex >= WORDS.length - 1;
 }
 function cycleLayout(d){
   const i = LAYOUT_ORDER.findIndex(([k]) => k === layout);
-  layout = LAYOUT_ORDER[(i + d + LAYOUT_ORDER.length) % LAYOUT_ORDER.length][0];
+  const next = Math.min(LAYOUT_ORDER.length - 1, Math.max(0, i + d));
+  if (next === i) return;
+  layout = LAYOUT_ORDER[next][0];
   renderSteppers(); renderSlots(); draw();
 }
 function cycleFrame(d){
   const cocok = framesForLayout(layout);
   const pos = cocok.findIndex(({i}) => i === frameIndex);
-  frameIndex = cocok[(pos + d + cocok.length) % cocok.length].i;
+  const next = Math.min(cocok.length - 1, Math.max(0, pos + d));
+  if (next === pos) return;
+  frameIndex = cocok[next].i;
   renderSteppers(); draw();
 }
 function cycleWord(d){
-  wordIndex = (wordIndex + d + WORDS.length) % WORDS.length;
+  const next = Math.min(WORDS.length - 1, Math.max(0, wordIndex + d));
+  if (next === wordIndex) return;
+  wordIndex = next;
   renderSteppers(); draw();
 }
 
