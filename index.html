@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#063f2e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Caveat:wght@600&family=Cinzel:wght@500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Dancing+Script:wght@600&family=Great+Vibes&family=Italiana&family=Montserrat:wght@300;400;500&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
   :root{
     --emerald:#063f2e; --emerald2:#0a5c42; --gold:#c9a24b; --gold2:#e6c87a;
@@ -408,64 +408,100 @@ const FRAMES = [
 // Font beda per gaya frame, seperti referensi: script, serif klasik, koran,
 // minimal, romantis, modern, handwritten, film, tiket.
 const FRAME_FONTS = {
-  script:     {display:"'Great Vibes',cursive", style:"normal", weight:400, body:"'Cormorant Garamond',Georgia,serif", upper:false, scale:1.25},
-  klasik:     {display:"'Playfair Display',Georgia,serif", style:"normal", weight:600, body:"'Cormorant Garamond',Georgia,serif", upper:false, scale:.92},
-  koran:      {display:"'UnifrakturMaguntia',Georgia,serif", style:"normal", weight:400, body:"'Cormorant Garamond',Georgia,serif", upper:false, scale:1.05},
-  minimal:    {display:"'Italiana','Cormorant Garamond',Georgia,serif", style:"normal", weight:400, body:"'Montserrat',sans-serif", upper:true, scale:.85},
-  romantis:   {display:"'Cormorant Garamond',Georgia,serif", style:"italic", weight:600, body:"'Cormorant Garamond',Georgia,serif", upper:false, scale:1},
-  modern:     {display:"'Montserrat',sans-serif", style:"normal", weight:500, body:"'Montserrat',sans-serif", upper:true, scale:.7},
-  handwritten:{display:"'Caveat',cursive", style:"normal", weight:600, body:"'Cormorant Garamond',Georgia,serif", upper:false, scale:1.05},
-  film:       {display:"'Courier New',Courier,monospace", style:"normal", weight:700, body:"'Cormorant Garamond',Georgia,serif", upper:true, scale:.7},
-  tiket:      {display:"'Montserrat',sans-serif", style:"normal", weight:500, body:"'Cormorant Garamond',Georgia,serif", upper:true, scale:.72}
+  script:     {display:"'Segoe Script','Brush Script MT','Snell Roundhand',cursive", style:"italic", weight:700, body:"Georgia,serif", upper:false, scale:1},
+  klasik:     {display:"'Didot','Bodoni MT','Playfair Display',Georgia,serif", style:"normal", weight:600, body:"Georgia,serif", upper:false, scale:.92},
+  koran:      {display:"'Old English Text MT','UnifrakturMaguntia','Blackletter',Georgia,serif", style:"normal", weight:700, body:"Georgia,serif", upper:false, scale:.95},
+  minimal:    {display:"system-ui,'Helvetica Neue',Arial,sans-serif", style:"normal", weight:300, body:"system-ui,'Helvetica Neue',Arial,sans-serif", upper:true, scale:.68},
+  romantis:   {display:"'Palatino Linotype','Book Antiqua',Georgia,serif", style:"italic", weight:600, body:"'Palatino Linotype',Georgia,serif", upper:false, scale:.9},
+  modern:     {display:"'Avenir Next',system-ui,'Segoe UI',sans-serif", style:"normal", weight:600, body:"system-ui,'Segoe UI',sans-serif", upper:false, scale:.82},
+  handwritten:{display:"'Bradley Hand','Segoe Print','Comic Sans MS',cursive", style:"normal", weight:700, body:"Georgia,serif", upper:false, scale:.88},
+  film:       {display:"'Courier New',Courier,monospace", style:"normal", weight:700, body:"'Courier New',Courier,monospace", upper:true, scale:.7},
+  tiket:      {display:"'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif", style:"normal", weight:700, body:"'Arial Narrow',Arial,sans-serif", upper:true, scale:.72}
 };
 const frameFont = t => FRAME_FONTS[t.font] || FRAME_FONTS.klasik;
 const displayFont = (t,size) => { const f=frameFont(t); return f.style+" "+f.weight+" "+Math.round(size*f.scale)+"px "+f.display; };
 const displayText = (t,text) => frameFont(t).upper ? String(text).toUpperCase() : text;
 
-// Nama mempelai di kaki, mengikuti referensi: kata kecil di atas, nama
-// script/serif elegan besar, lalu nama tamu/pesan/tanggal. TANPA motif
-// garis di bawah nama — kebanyakan referensi memang bersih begitu.
-// Font webfont asli supaya di HP tidak jatuh ke font sistem yang jelek.
+// Nama mempelai di kaki: font + motif garis KHUSUS tiap frame (24 beda semua),
+// bukan satu flourish/font yang dipakai ulang. Ampersand juga beda gaya/warna.
 const NAME_ART = {
-  "Taman Klasik":{font:"%Spx 'Great Vibes',cursive",size:132,ls:0,upper:false},
-  "Marun Bunga":{font:"%Spx 'Pinyon Script',cursive",size:126,ls:0,upper:false,gold:true},
-  "Ivory Bunga":{font:"%Spx 'Alex Brush',cursive",size:128,ls:0,upper:false},
-  "Navy Gold":{font:"%Spx 'Pinyon Script',cursive",size:128,ls:0,upper:false,gold:true},
-  "Koran Vintage":{font:"%Spx 'UnifrakturMaguntia',serif",size:104,ls:0,upper:false},
-  "Putih Minimal":{font:"%Spx 'Great Vibes',cursive",size:130,ls:0,upper:false},
-  "Ivory Postcard":{font:"500 %Spx 'Cinzel',serif",size:76,ls:6,upper:true},
-  "Blush Romance":{font:"%Spx 'Dancing Script',cursive",size:112,ls:0,upper:false},
-  "Sage Arch":{font:"%Spx 'Italiana',serif",size:92,ls:8,upper:true},
-  "Krem Emas":{font:"%Spx 'Alex Brush',cursive",size:128,ls:0,upper:false},
-  "Rose Gold":{font:"%Spx 'Great Vibes',cursive",size:130,ls:0,upper:false},
-  "Champagne":{font:"italic 500 %Spx 'Playfair Display',serif",size:88,ls:1,upper:false},
-  "Lavender":{font:"600 %Spx 'Caveat',cursive",size:112,ls:0,upper:false},
-  "Biru Malam":{font:"%Spx 'Pinyon Script',cursive",size:126,ls:0,upper:false,gold:true},
-  "Polaroid Putih":{font:"600 %Spx 'Caveat',cursive",size:110,ls:0,upper:false},
-  "Cokelat Hangat":{font:"%Spx 'Dancing Script',cursive",size:110,ls:0,upper:false,gold:true},
-  "Film Hitam":{font:"%Spx 'Great Vibes',cursive",size:124,ls:0,upper:false,gold:true},
-  "Film Krem":{font:"%Spx 'Alex Brush',cursive",size:124,ls:0,upper:false},
-  "Strip Blush":{font:"%Spx 'Dancing Script',cursive",size:104,ls:0,upper:false},
-  "Strip Emerald":{font:"%Spx 'Great Vibes',cursive",size:118,ls:0,upper:false,gold:true},
-  "Tiket Krem":{font:"%Spx 'Alex Brush',cursive",size:120,ls:0,upper:false},
-  "Tiket Pink":{font:"%Spx 'Dancing Script',cursive",size:104,ls:0,upper:false},
-  "Renda Krem":{font:"%Spx 'Pinyon Script',cursive",size:124,ls:0,upper:false},
-  "Koran Grid":{font:"%Spx 'UnifrakturMaguntia',serif",size:100,ls:0,upper:false}
+  "Taman Klasik":{motif:"vine",font:"italic 700 %Spx 'Segoe Script','Brush Script MT',cursive",amp:"italic 700 %Spx Georgia,serif",ls:0,sx:1,skew:0,rot:0,upper:false,ampScale:.72},
+  "Marun Bunga":{motif:"laurel",font:"italic 600 %Spx 'Palatino Linotype','Book Antiqua',Georgia,serif",amp:"italic 400 %Spx 'Snell Roundhand',cursive",ls:1,sx:1.04,skew:0,rot:0,upper:false,ampScale:.9},
+  "Ivory Bunga":{motif:"rosebud",font:"600 %Spx Georgia,'Times New Roman',serif",amp:"italic 600 %Spx 'Brush Script MT',cursive",ls:3,sx:.96,skew:0,rot:0,upper:false,ampScale:.8},
+  "Navy Gold":{motif:"diamonds",font:"600 %Spx Didot,'Bodoni MT','Playfair Display',Georgia,serif",amp:"italic 600 %Spx Didot,Georgia,serif",ls:2,sx:1,skew:0,rot:0,upper:false,ampScale:.78},
+  "Koran Vintage":{motif:"newsrule",font:"700 %Spx 'Old English Text MT','UnifrakturMaguntia',Georgia,serif",amp:"700 %Spx Georgia,serif",ls:0,sx:.94,skew:0,rot:0,upper:false,ampScale:.7},
+  "Putih Minimal":{motif:"hairline",font:"%Spx 'Great Vibes',cursive",amp:"%Spx 'Great Vibes',cursive",ls:0,sx:1,skew:0,rot:0,upper:false,ampScale:.8},
+  "Ivory Postcard":{motif:"stamp",font:"600 %Spx 'Courier New',Courier,monospace",amp:"italic 700 %Spx Georgia,serif",ls:1,sx:.92,skew:0,rot:-.012,upper:false,ampScale:.85},
+  "Blush Romance":{motif:"hearts",font:"italic 700 %Spx 'Brush Script MT','Segoe Script',cursive",amp:"italic 700 %Spx 'Brush Script MT',cursive",ls:0,sx:1.06,skew:-.04,rot:0,upper:false,ampScale:1.05},
+  "Sage Arch":{motif:"archline",font:"600 %Spx 'Avenir Next','Segoe UI',sans-serif",amp:"italic 600 %Spx Georgia,serif",ls:4,sx:1,skew:0,rot:0,upper:true,ampScale:.9},
+  "Krem Emas":{motif:"triple",font:"700 %Spx 'Bodoni MT',Didot,Georgia,serif",amp:"italic 700 %Spx 'Palatino Linotype',serif",ls:1,sx:1.02,skew:0,rot:0,upper:false,ampScale:.8},
+  "Rose Gold":{motif:"ribbon",font:"italic 600 %Spx 'Snell Roundhand','Segoe Script',cursive",amp:"italic 600 %Spx 'Snell Roundhand',cursive",ls:0,sx:1.08,skew:-.06,rot:0,upper:false,ampScale:1.15},
+  "Champagne":{motif:"sunburst",font:"600 %Spx 'Playfair Display',Didot,Georgia,serif",amp:"italic 600 %Spx 'Playfair Display',Georgia,serif",ls:2,sx:1,skew:0,rot:0,upper:false,ampScale:.75},
+  "Lavender":{motif:"stars",font:"700 %Spx 'Bradley Hand','Segoe Print',cursive",amp:"700 %Spx 'Bradley Hand',cursive",ls:0,sx:1,skew:.03,rot:-.015,upper:false,ampScale:.95},
+  "Biru Malam":{motif:"moon",font:"italic 600 %Spx Didot,'Bodoni MT',Georgia,serif",amp:"italic 400 %Spx 'Snell Roundhand',cursive",ls:2,sx:1,skew:0,rot:0,upper:false,ampScale:1},
+  "Polaroid Putih":{motif:"scribble",font:"700 %Spx 'Segoe Print','Bradley Hand',cursive",amp:"700 %Spx 'Segoe Print',cursive",ls:0,sx:.98,skew:.02,rot:-.02,upper:false,ampScale:.9},
+  "Cokelat Hangat":{motif:"wheat",font:"italic 700 %Spx 'Book Antiqua','Palatino Linotype',Georgia,serif",amp:"italic 700 %Spx Georgia,serif",ls:1,sx:1.03,skew:0,rot:0,upper:false,ampScale:.8},
+  "Film Hitam":{motif:"sprocket",font:"700 %Spx 'Courier New',Courier,monospace",amp:"700 %Spx 'Courier New',monospace",ls:5,sx:.9,skew:0,rot:0,upper:true,ampScale:.8},
+  "Film Krem":{motif:"clapper",font:"700 %Spx Courier,'Courier New',monospace",amp:"italic 700 %Spx Georgia,serif",ls:2,sx:.94,skew:-.03,rot:0,upper:true,ampScale:.85},
+  "Strip Blush":{motif:"scallop",font:"italic 600 %Spx 'Segoe Script','Brush Script MT',cursive",amp:"italic 700 %Spx 'Segoe Script',cursive",ls:0,sx:1.05,skew:-.03,rot:0,upper:false,ampScale:1.1},
+  "Strip Emerald":{motif:"gem",font:"700 %Spx Georgia,'Palatino Linotype',serif",amp:"italic 700 %Spx 'Brush Script MT',cursive",ls:2,sx:1,skew:0,rot:0,upper:false,ampScale:.85},
+  "Tiket Krem":{motif:"perforation",font:"700 %Spx 'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif",amp:"700 %Spx 'Arial Narrow',Arial,sans-serif",ls:4,sx:.88,skew:0,rot:0,upper:true,ampScale:.8},
+  "Tiket Pink":{motif:"zigzag",font:"italic 700 %Spx 'Helvetica Neue Condensed','Arial Narrow',Arial,sans-serif",amp:"italic 700 %Spx 'Brush Script MT',cursive",ls:3,sx:.9,skew:-.08,rot:0,upper:true,ampScale:.95},
+  "Renda Krem":{motif:"lace",font:"italic 600 %Spx 'Book Antiqua','Palatino Linotype',Georgia,serif",amp:"italic 600 %Spx 'Snell Roundhand',cursive",ls:1,sx:1,skew:0,rot:0,upper:false,ampScale:1},
+  "Koran Grid":{motif:"columns",font:"700 %Spx 'UnifrakturMaguntia','Old English Text MT',Georgia,serif",amp:"700 %Spx 'Old English Text MT',Georgia,serif",ls:1,sx:.9,skew:0,rot:0,upper:false,ampScale:.75}
 };
+function drawNameMotif(t,motif,cx,cy,w){
+  ctx.save();ctx.strokeStyle=t.accent;ctx.fillStyle=t.accent;ctx.lineWidth=3;ctx.lineCap="round";
+  const L=cx-w/2,R=cx+w/2,line=(a,b,y)=>{ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.stroke();};
+  const dot=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
+  const dia=(x,y,r)=>{ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();};
+  const heart=(x,y,r)=>{ctx.beginPath();ctx.moveTo(x,y+r);ctx.bezierCurveTo(x-r*1.6,y-r*.2,x-r*.7,y-r*1.5,x,y-r*.45);ctx.bezierCurveTo(x+r*.7,y-r*1.5,x+r*1.6,y-r*.2,x,y+r);ctx.fill();};
+  const star=(x,y,r)=>{ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();};
+  if(motif==="vine"){ctx.beginPath();ctx.moveTo(L,cy);ctx.bezierCurveTo(cx-w*.25,cy-26,cx+w*.25,cy+26,R,cy);ctx.stroke();for(let i=0;i<7;i++){const x=L+w*(i+.5)/7;leaf(x,cy+(i%2?8:-8),34,i%2?.7:-.7,t.leaf||t.accent);}flower(cx,cy,17,t.flower||t.accent,t.accent,0);}
+  else if(motif==="laurel"){[-1,1].forEach(f=>{for(let i=0;i<6;i++)leaf(cx+f*(36+i*34),cy+10-i*3,42,f>0?-.45:Math.PI+.45,t.leaf||t.accent);});dia(cx,cy,8);}
+  else if(motif==="rosebud"){line(L,cx-54,cy);line(cx+54,R,cy);flower(cx,cy,24,t.flower||t.accent,t.accent,.5);dot(L,cy,5);dot(R,cy,5);}
+  else if(motif==="diamonds"){line(L,R,cy);[-.36,-.18,0,.18,.36].forEach((o,i)=>dia(cx+o*w,cy,i===2?11:7));}
+  else if(motif==="newsrule"){ctx.lineWidth=7;line(L,R,cy-7);ctx.lineWidth=2;line(L,R,cy+7);}
+  else if(motif==="hairline"){ctx.lineWidth=1.5;line(cx-w*.32,cx+w*.32,cy);}
+  else if(motif==="stamp"){ctx.setLineDash([3,9]);ctx.lineWidth=4;line(L,R,cy);ctx.setLineDash([]);ctx.strokeRect(cx-24,cy-20,48,40);ctx.font="700 22px 'Courier New',monospace";ctx.textAlign="center";ctx.fillText("F·W",cx,cy+8);}
+  else if(motif==="hearts"){ctx.beginPath();ctx.moveTo(L,cy);ctx.quadraticCurveTo(cx,cy-24,R,cy);ctx.stroke();heart(cx,cy-2,17);heart(cx-72,cy+2,10);heart(cx+72,cy+2,10);}
+  else if(motif==="archline"){ctx.beginPath();ctx.moveTo(L,cy+12);ctx.quadraticCurveTo(cx,cy-38,R,cy+12);ctx.stroke();ctx.beginPath();ctx.moveTo(L+24,cy+12);ctx.quadraticCurveTo(cx,cy-22,R-24,cy+12);ctx.stroke();dot(cx,cy-18,6);}
+  else if(motif==="triple"){[-11,0,11].forEach((dy,i)=>{ctx.lineWidth=i===1?4:2;line(L+(i===1?0:36),R-(i===1?0:36),cy+dy);});}
+  else if(motif==="ribbon"){ctx.beginPath();ctx.moveTo(L,cy);ctx.bezierCurveTo(cx-w*.2,cy-30,cx+w*.2,cy+30,R,cy);ctx.stroke();ctx.beginPath();ctx.moveTo(L,cy+12);ctx.bezierCurveTo(cx-w*.2,cy-16,cx+w*.2,cy+42,R,cy+12);ctx.stroke();heart(cx,cy+4,12);}
+  else if(motif==="sunburst"){for(let i=0;i<13;i++){const a=Math.PI*(i/12);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*34,cy+16-Math.sin(a)*18);ctx.lineTo(cx+Math.cos(a)*58,cy+16-Math.sin(a)*38);ctx.stroke();}line(L,cx-70,cy+16);line(cx+70,R,cy+16);dot(cx,cy+12,8);}
+  else if(motif==="stars"){line(L,cx-58,cy);line(cx+58,R,cy);star(cx,cy,19);star(cx-92,cy,10);star(cx+92,cy,10);}
+  else if(motif==="moon"){line(L,cx-52,cy);line(cx+52,R,cy);ctx.beginPath();ctx.arc(cx,cy,21,Math.PI*.35,Math.PI*1.65);ctx.quadraticCurveTo(cx+16,cy,cx+15,cy+18);ctx.fill();star(cx+34,cy-14,9);}
+  else if(motif==="scribble"){ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(L,cy+6);for(let x=L;x<=R;x+=28)ctx.lineTo(x,cy+6+Math.sin(x/24)*6);ctx.stroke();}
+  else if(motif==="wheat"){[-1,1].forEach(f=>{ctx.beginPath();ctx.moveTo(cx+f*18,cy+14);ctx.quadraticCurveTo(cx+f*w*.28,cy-8,cx+f*w*.48,cy-16);ctx.stroke();for(let i=1;i<7;i++)leaf(cx+f*(28+i*30),cy+8-i*4,34,f>0?-.8:Math.PI+.8,t.accent);});dot(cx,cy,7);}
+  else if(motif==="sprocket"){for(let x=L;x<=R;x+=42)ctx.fillRect(x-11,cy-10,22,20);}
+  else if(motif==="clapper"){for(let i=0;i<9;i++){ctx.save();ctx.translate(L+22+i*(w-44)/8,cy);ctx.rotate(-.5);ctx.fillRect(-16,-6,32,12);ctx.restore();}}
+  else if(motif==="scallop"){ctx.beginPath();for(let x=L;x<R;x+=44)ctx.arc(x+22,cy,22,Math.PI,0,true);ctx.stroke();dot(cx,cy-20,6);}
+  else if(motif==="gem"){line(L,cx-46,cy);line(cx+46,R,cy);ctx.beginPath();ctx.moveTo(cx-30,cy-16);ctx.lineTo(cx+30,cy-16);ctx.lineTo(cx,cy+24);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(cx-30,cy-16);ctx.lineTo(cx,cy+24);ctx.lineTo(cx+30,cy-16);ctx.moveTo(cx-14,cy-16);ctx.lineTo(cx,cy+24);ctx.lineTo(cx+14,cy-16);ctx.stroke();}
+  else if(motif==="perforation"){ctx.setLineDash([16,12]);ctx.lineWidth=4;line(L,R,cy);ctx.setLineDash([]);ctx.fillStyle=t.bg[1];dot(L,cy,13);dot(R,cy,13);ctx.strokeStyle=t.accent;ctx.beginPath();ctx.arc(L,cy,13,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(R,cy,13,0,Math.PI*2);ctx.stroke();}
+  else if(motif==="zigzag"){ctx.beginPath();ctx.moveTo(L,cy);for(let x=L;x<=R;x+=36)ctx.lineTo(x+18,cy-13),ctx.lineTo(Math.min(x+36,R),cy);ctx.stroke();}
+  else if(motif==="lace"){for(let x=L+16;x<R;x+=42){ctx.beginPath();ctx.arc(x,cy,15,0,Math.PI*2);ctx.stroke();dot(x,cy,3);}}
+  else if(motif==="columns"){ctx.lineWidth=2;line(L,R,cy-12);line(L,R,cy+12);for(let x=L+18;x<R;x+=54)line(x,x,cy-12),ctx.beginPath(),ctx.moveTo(x,cy-12),ctx.lineTo(x,cy+12),ctx.stroke();dia(cx,cy,8);}
+  ctx.restore();
+}
 function drawCoupleName(t,cx,cy,maxW){
   const a=NAME_ART[t.name]||NAME_ART["Taman Klasik"];
-  const text=a.upper?"FARID & WITA":"Farid & Wita";
-  let size=Math.round(a.size*(W<1000?.82:1));
+  const left=a.upper?"FARID":"Farid",right=a.upper?"WITA":"Wita",amp=" & ";
+  let size=W<1000?86:102;
   const setF=()=>{ctx.font=a.font.replace("%S",size);};
-  setF();
-  while(size>36 && ctx.measureText(text).width+text.length*a.ls>maxW){size-=3;setF();}
-  ctx.save();
-  ctx.textAlign="center";ctx.textBaseline="alphabetic";
+  const width=()=>{setF();let w=ctx.measureText(left+right).width+(left.length+right.length)*a.ls;ctx.font=a.amp.replace("%S",Math.round(size*a.ampScale));return (w+ctx.measureText(amp).width+2*a.ls)*a.sx;};
+  while(size>34&&width()>maxW)size-=3;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(a.rot);ctx.transform(a.sx,0,a.skew,1,0,0);
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
   if("letterSpacing" in ctx)ctx.letterSpacing=a.ls+"px";
-  ctx.fillStyle=a.gold?t.accent:t.text;
-  ctx.fillText(text,cx,cy);
+  setF();const lw=ctx.measureText(left).width+left.length*a.ls,rw=ctx.measureText(right).width+right.length*a.ls;
+  ctx.font=a.amp.replace("%S",Math.round(size*a.ampScale));const aw=ctx.measureText(amp).width+2*a.ls;
+  let x=-(lw+aw+rw)/2;
+  ctx.fillStyle=t.text;setF();ctx.fillText(left,x,0);x+=lw;
+  ctx.fillStyle=t.accent;ctx.font=a.amp.replace("%S",Math.round(size*a.ampScale));ctx.fillText(amp,x,0);x+=aw;
+  ctx.fillStyle=t.text;setF();ctx.fillText(right,x,0);
   if("letterSpacing" in ctx)ctx.letterSpacing="0px";
   ctx.restore();
+  drawNameMotif(t,a.motif,cx,cy+40,W<1000?430:560);
 }
 
 const PESAN_CEPAT = ["Selamat ya!", "Bahagia selalu", "Sakinah, mawaddah, warahmah", "Langgeng terus ya"];
@@ -545,6 +581,11 @@ function floralCluster(cx,cy,scale,t,flip){
   flower(cx-8*f*scale,cy+48*scale,28*scale,t.flower2,t.accent,2);
   ctx.fillStyle=t.accent;
   [[118,0],[142,34],[96,-52]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(cx+dx*f*scale,cy+dy*scale,6*scale,0,Math.PI*2);ctx.fill();});
+}
+function goldFlourish(cx,cy,w,t){
+  ctx.strokeStyle=t.accent;ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(cx-w/2,cy);ctx.quadraticCurveTo(cx-w/4,cy-18,cx,cy);ctx.quadraticCurveTo(cx+w/4,cy+18,cx+w/2,cy);ctx.stroke();
+  ctx.fillStyle=t.accent;ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);ctx.fillRect(-8,-8,16,16);ctx.restore();
 }
 
 function draw(){
@@ -656,6 +697,13 @@ function draw(){
     ctx.fillStyle = t.text;
     ctx.font = displayFont(t, W<1000?66:80);
     ctx.fillText(displayText(t,t.title), W/2, W<1000?174:214, W-200);
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
+    if (["minimal","film","tiket","modern"].includes(t.font)) {
+      const ly = W<1000?198:238, lw = W<1000?220:300;
+      ctx.beginPath(); ctx.moveTo(W/2-lw/2, ly); ctx.lineTo(W/2+lw/2, ly); ctx.stroke();
+    } else {
+      goldFlourish(W/2, W<1000?198:238, W<1000?260:340, t);
+    }
   }
 
   // Foto
@@ -1070,7 +1118,7 @@ renderSteppers();
 renderPesanCepat();
 renderSlots();
 draw();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 </script>
 </body>
 </html>
