@@ -213,7 +213,7 @@
   #step2{display:none}
   #step2.open{display:block}
   #step1.hide{display:none}
-  #preview{touch-action:pan-y}
+  #preview{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #preview.editable{touch-action:none;cursor:grab}
   #preview.editable:active{cursor:grabbing}
   .photo-hint{margin-top:6px;text-align:center;font-size:11px;font-weight:600;color:#8a6414}
@@ -244,7 +244,7 @@
     <div class="card">
       <canvas id="preview" width="1200" height="1800"></canvas>
       <div id="step1">
-        <div class="photo-hint" id="photoHint" hidden>Geser atau cubit foto untuk atur posisi &bull; ketuk 2x untuk reset</div>
+        <div class="photo-hint" id="photoHint" hidden>Cubit di mana saja pada frame untuk zoom &bull; geser untuk atur posisi &bull; ketuk 2x reset</div>
         <div class="opt-grid">
           <div class="stepper"><span class="lbl">Layout</span><div class="ctl">
             <button type="button" class="arr" id="layoutPrev" aria-label="Layout sebelumnya">‹</button>
@@ -946,10 +946,25 @@ function canvasPoint(e){
 function slotAt(p){
   return slotsFor(layout).findIndex(s => p.x>=s.x && p.x<=s.x+s.w && p.y>=s.y && p.y<=s.y+s.h);
 }
+/* Foto terisi terdekat dari titik sentuh: jari tidak harus tepat di dalam foto.
+   Jarak 0 bila di dalam foto; di luar foto, foto terdekat yang dipilih,
+   jadi cubit/geser di mana saja pada frame tetap mengenai foto. */
+function nearestPhoto(p){
+  let best = -1, bestDist = Infinity;
+  slotsFor(layout).forEach((s, i) => {
+    if (!images[i]) return;
+    const dx = Math.max(s.x - p.x, 0, p.x - (s.x + s.w));
+    const dy = Math.max(s.y - p.y, 0, p.y - (s.y + s.h));
+    const d = Math.hypot(dx, dy);
+    if (d < bestDist) { bestDist = d; best = i; }
+  });
+  return best;
+}
 canvas.addEventListener("pointerdown", e => {
-  const p = canvasPoint(e), i = slotAt(p);
+  const p = canvasPoint(e);
+  /* Jari kedua di mana saja ikut cubit foto yang sedang disentuh jari pertama. */
+  const i = gesture ? gesture.index : nearestPhoto(p);
   if (i < 0 || !images[i]) return;
-  if (gesture && gesture.index !== i) return;
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, p);
@@ -989,10 +1004,11 @@ function endPointer(e){
   if (pointers.size === 1 && gesture) gesture = { index:gesture.index, last:[...pointers.values()][0] };
   else if (!pointers.size) gesture = null;
 }
+canvas.addEventListener("contextmenu", e => { if (images.some(Boolean)) e.preventDefault(); });
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
 canvas.addEventListener("wheel", e => {
-  const p = canvasPoint(e), i = slotAt(p);
+  const p = canvasPoint(e), i = nearestPhoto(p);
   if (i < 0 || !images[i]) return;
   e.preventDefault();
   const s = slotsFor(layout)[i], v = photoView[i];
@@ -1005,7 +1021,7 @@ canvas.addEventListener("wheel", e => {
   scheduleDraw();
 }, { passive:false });
 canvas.addEventListener("dblclick", e => {
-  const i = slotAt(canvasPoint(e));
+  const i = nearestPhoto(canvasPoint(e));
   if (i < 0 || !images[i]) return;
   resetPhotoView(i);
   draw();
