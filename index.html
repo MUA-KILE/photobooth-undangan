@@ -51,11 +51,19 @@
   .layout-btn .mini i{background:#e9dfc6;border-radius:4px;display:block}
   .layout-btn.active{border-color:var(--gold);color:var(--emerald);background:#fbf4df}
   .layout-btn.active .mini i{background:var(--gold2)}
-  .mini.l1{grid-template-columns:1fr}
-  .mini.l2{grid-template-rows:1fr 1fr}
-  .mini.l3{grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr}
-  .mini.l3 i:first-child{grid-column:1/3}
-  .mini.l4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .mini.besar{grid-template-columns:1fr}
+  .mini.tumpuk{grid-template-rows:1fr 1fr}
+  .mini.samping{grid-template-columns:1fr 1fr}
+  .mini.strip3{grid-template-rows:1fr 1fr 1fr}
+  .mini.mosaik{grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr}
+  .mini.mosaik i:first-child{grid-column:1/3}
+  .mini.grid4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .mini.strip4{grid-template-rows:repeat(4,1fr)}
+  .frames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .frame-btn{border:2px solid #d8cfb8;background:#fff;border-radius:14px;padding:9px 4px;
+    font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+  .frame-btn .sw{display:block;height:26px;border-radius:8px;margin:0 6px 6px;border:1px solid rgba(0,0,0,.12)}
+  .frame-btn.active{border-color:var(--gold);color:var(--emerald);background:#fbf4df}
   .slots{display:grid;gap:10px;margin-top:12px}
   .slot-btn{
     border:2px dashed var(--gold);background:#fbf4df;color:var(--emerald);
@@ -157,15 +165,16 @@
           <h2>Pilih Foto</h2>
           <label>Layout</label>
           <div class="layouts" id="layouts">
-            <button type="button" class="layout-btn active" data-layout="1">
-              <span class="mini l1"><i></i></span>1 Foto</button>
-            <button type="button" class="layout-btn" data-layout="2">
-              <span class="mini l2"><i></i><i></i></span>2 Foto</button>
-            <button type="button" class="layout-btn" data-layout="3">
-              <span class="mini l3"><i></i><i></i><i></i></span>3 Foto</button>
-            <button type="button" class="layout-btn" data-layout="4">
-              <span class="mini l4"><i></i><i></i><i></i><i></i></span>4 Foto</button>
+            <button type="button" class="layout-btn active" data-layout="besar"><span class="mini besar"><i></i></span>1 Besar</button>
+            <button type="button" class="layout-btn" data-layout="tumpuk"><span class="mini tumpuk"><i></i><i></i></span>2 Tumpuk</button>
+            <button type="button" class="layout-btn" data-layout="samping"><span class="mini samping"><i></i><i></i></span>2 Samping</button>
+            <button type="button" class="layout-btn" data-layout="strip3"><span class="mini strip3"><i></i><i></i><i></i></span>Strip 3</button>
+            <button type="button" class="layout-btn" data-layout="mosaik"><span class="mini mosaik"><i></i><i></i><i></i></span>Mosaik 3</button>
+            <button type="button" class="layout-btn" data-layout="grid4"><span class="mini grid4"><i></i><i></i><i></i><i></i></span>Grid 4</button>
+            <button type="button" class="layout-btn" data-layout="strip4"><span class="mini strip4"><i></i><i></i><i></i><i></i></span>Strip 4</button>
           </div>
+          <label>Frame</label>
+          <div class="frames" id="frames"></div>
           <div class="slots" id="slots"></div>
           <label for="nama">Nama</label>
           <input type="text" id="nama" maxlength="80" placeholder="Nama kamu" autocomplete="name">
@@ -276,17 +285,71 @@ if (/^[A-Z0-9]{4,12}$/.test(guestCode)) {
 /* ---------- Canvas frame ---------- */
 const W = 1200, H = 1500;
 const canvas = $("preview"), ctx = canvas.getContext("2d");
-let layout = 1;
+let layout = "besar";
+let frameIndex = 0;
+const LAYOUTS = {
+  besar:{count:1}, tumpuk:{count:2}, samping:{count:2},
+  strip3:{count:3}, mosaik:{count:3}, grid4:{count:4}, strip4:{count:4}
+};
+// 3 frame tiap layout: warna + gaya garis berbeda
+const FRAMES = {
+  besar:[
+    {name:"Taman Klasik", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:24},
+    {name:"Blush Romance", bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", radius:36},
+    {name:"Sage Minimal", bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"thin", radius:10}
+  ],
+  tumpuk:[
+    {name:"Klasik Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:22},
+    {name:"Krem Emas", bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", radius:18},
+    {name:"Marun Elegan", bg:["#5c1220","#360614"], accent:"#d9a0a8", soft:"#eec3c9", text:"#fbeef0", style:"dots", radius:26}
+  ],
+  samping:[
+    {name:"Emerald", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"thin", radius:20},
+    {name:"Rose Gold", bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", radius:28},
+    {name:"Biru Malam", bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", radius:16}
+  ],
+  strip3:[
+    {name:"Klasik Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:18},
+    {name:"Blush Pink", bg:["#f7e1e3","#edb9c2"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", radius:24},
+    {name:"Krem Emas", bg:["#fbf4df","#eed9ae"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", radius:12}
+  ],
+  mosaik:[
+    {name:"Taman Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"dots", radius:22},
+    {name:"Champagne", bg:["#f3e5cf","#e2c491"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", radius:18},
+    {name:"Lavender", bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", radius:26}
+  ],
+  grid4:[
+    {name:"Polaroid", bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", radius:8},
+    {name:"Champagne", bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", radius:16},
+    {name:"Taman Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"dots", radius:20}
+  ],
+  strip4:[
+    {name:"Emerald Gold", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:14},
+    {name:"Putih Bersih", bg:["#ffffff","#eef2ee"], accent:"#0a5c42", soft:"#063f2e", text:"#17352a", style:"thin", radius:10},
+    {name:"Cokelat Hangat", bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", radius:18}
+  ]
+};
+const photoCount = () => LAYOUTS[layout].count;
+const theme = () => FRAMES[layout][frameIndex];
 const images = [null, null, null, null];
 
-function slotsFor(n){
+function slotsFor(key){
   const x = 90, y = 270, w = W - 180, h = 950, g = 24;
-  if (n === 1) return [{x, y, w, h}];
-  if (n === 2) {
+  if (key === "besar") return [{x, y, w, h}];
+  if (key === "tumpuk") {
     const hh = (h - g) / 2;
     return [{x, y, w, h:hh}, {x, y:y+hh+g, w, h:hh}];
   }
-  if (n === 3) {
+  if (key === "samping") {
+    const bw = (w - g) / 2;
+    return [{x, y, w:bw, h}, {x:x+bw+g, y, w:bw, h}];
+  }
+  if (key === "strip3" || key === "strip4") {
+    const n = key === "strip3" ? 3 : 4;
+    const sx = 240, sw = W - 480, hh = (h - g*(n-1)) / n;
+    return Array.from({length:n}, (_,i) => ({x:sx, y:y+i*(hh+g), w:sw, h:hh}));
+  }
+  if (key === "mosaik") {
     const topH = 540, botH = h - topH - g, bw = (w - g) / 2;
     return [
       {x, y, w, h:topH},
@@ -294,7 +357,7 @@ function slotsFor(n){
       {x:x+bw+g, y:y+topH+g, w:bw, h:botH}
     ];
   }
-  const bw = (w - g) / 2, bh = (h - g) / 2;
+  const bw = (w - g) / 2, bh = (h - g) / 2; // grid4
   return [
     {x, y, w:bw, h:bh},
     {x:x+bw+g, y, w:bw, h:bh},
@@ -336,69 +399,103 @@ function wrapText(text, maxWidth, maxLines){
 }
 
 function draw(){
+  const t = theme();
   const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#0a5c42");
-  grad.addColorStop(1, "#063f2e");
+  grad.addColorStop(0, t.bg[0]);
+  grad.addColorStop(1, t.bg[1]);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Bingkai emas
-  ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 4;
-  roundRect(ctx, 36, 36, W-72, H-72, 36); ctx.stroke();
-  ctx.strokeStyle = "rgba(230,200,122,.65)"; ctx.lineWidth = 2;
-  roundRect(ctx, 54, 54, W-108, H-108, 28); ctx.stroke();
+  // Bingkai sesuai gaya frame
+  ctx.strokeStyle = t.accent;
+  if (t.style === "double") {
+    ctx.lineWidth = 4; roundRect(ctx, 36, 36, W-72, H-72, 36); ctx.stroke();
+    ctx.lineWidth = 2; roundRect(ctx, 54, 54, W-108, H-108, 28); ctx.stroke();
+  } else if (t.style === "dots") {
+    ctx.lineWidth = 5; ctx.setLineDash([2, 16]); ctx.lineCap = "round";
+    roundRect(ctx, 42, 42, W-84, H-84, 36); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2; roundRect(ctx, 62, 62, W-124, H-124, 28); ctx.stroke();
+  } else {
+    ctx.lineWidth = 3; roundRect(ctx, 44, 44, W-88, H-88, 30); ctx.stroke();
+  }
+  // Hiasan sudut
+  ctx.fillStyle = t.accent;
+  [[70,70],[W-70,70],[70,H-70],[W-70,H-70]].forEach(([cx,cy]) => {
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI*2); ctx.fill();
+  });
 
   // Kepala
   ctx.textAlign = "center";
-  ctx.fillStyle = "#e6c87a";
+  ctx.fillStyle = t.soft;
   ctx.font = "600 30px Georgia, serif";
   ctx.fillText("F A R I D   &   W I T A", W/2, 140);
-  ctx.fillStyle = "#f7f1e3";
+  ctx.fillStyle = t.text;
   ctx.font = "italic 44px Georgia, serif";
   ctx.fillText("Photobooth", W/2, 200);
-  ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 2;
+  ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(W/2-130, 228); ctx.lineTo(W/2+130, 228); ctx.stroke();
 
   // Foto
   slotsFor(layout).forEach((s, i) => {
     ctx.save();
-    roundRect(ctx, s.x, s.y, s.w, s.h, 24);
+    roundRect(ctx, s.x, s.y, s.w, s.h, t.radius);
     ctx.clip();
     if (images[i]) {
       drawCover(images[i], s);
     } else {
-      ctx.fillStyle = "rgba(247,241,227,.14)";
+      ctx.fillStyle = "rgba(128,128,128,.18)";
       ctx.fillRect(s.x, s.y, s.w, s.h);
-      ctx.fillStyle = "#e6c87a";
+      ctx.fillStyle = t.soft;
       ctx.font = "600 40px system-ui, sans-serif";
       ctx.fillText("Foto " + (i+1), s.x + s.w/2, s.y + s.h/2 + 14);
     }
     ctx.restore();
-    ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 3;
-    roundRect(ctx, s.x, s.y, s.w, s.h, 24); ctx.stroke();
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 3;
+    roundRect(ctx, s.x, s.y, s.w, s.h, t.radius); ctx.stroke();
   });
 
   // Kaki: nama + pesan + tanggal
   const nama = $("nama").value.trim();
   const pesan = $("pesan").value.trim();
-  ctx.fillStyle = "#f7f1e3";
+  ctx.fillStyle = t.text;
   ctx.font = "600 46px Georgia, serif";
   ctx.fillText(nama || "Nama Kamu", W/2, 1300, W-220);
-  ctx.fillStyle = "#e6c87a";
+  ctx.fillStyle = t.soft;
   ctx.font = "34px Georgia, serif";
   wrapText(pesan, W-260, 2).forEach((line, i) => {
     ctx.fillText(line, W/2, 1352 + i*44);
   });
-  ctx.fillStyle = "rgba(247,241,227,.85)";
+  ctx.globalAlpha = .85;
+  ctx.fillStyle = t.text;
   ctx.font = "28px system-ui, sans-serif";
   ctx.fillText("1 2 . 0 6 . 2 0 2 7", W/2, 1448);
+  ctx.globalAlpha = 1;
+}
+
+function renderFrames(){
+  const box = $("frames");
+  box.innerHTML = "";
+  FRAMES[layout].forEach((f, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "frame-btn" + (i === frameIndex ? " active" : "");
+    btn.innerHTML = '<span class="sw" style="background:linear-gradient(135deg,' +
+      f.bg[0] + "," + f.bg[1] + ')"></span>' + f.name;
+    btn.addEventListener("click", () => {
+      frameIndex = i;
+      renderFrames();
+      draw();
+    });
+    box.appendChild(btn);
+  });
 }
 
 /* ---------- Pilih foto ---------- */
 function renderSlots(){
   const box = $("slots");
   box.innerHTML = "";
-  for (let i = 0; i < layout; i++) {
+  for (let i = 0; i < photoCount(); i++) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "slot-btn" + (images[i] ? " filled" : "");
@@ -438,8 +535,9 @@ function pickPhoto(i){
 
 document.querySelectorAll(".layout-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    layout = parseInt(btn.dataset.layout, 10);
+    layout = btn.dataset.layout;
     document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderFrames();
     renderSlots();
     draw();
   });
@@ -457,7 +555,7 @@ function showMsg(text, ok){
 $("kirim").addEventListener("click", async () => {
   const nama = $("nama").value.trim();
   if (nama.length < 2) { showMsg("Nama wajib diisi.", false); return; }
-  for (let i = 0; i < layout; i++) {
+  for (let i = 0; i < photoCount(); i++) {
     if (!images[i]) { showMsg("Foto " + (i+1) + " belum dipilih.", false); return; }
   }
   const btn = $("kirim");
@@ -474,7 +572,7 @@ $("kirim").addEventListener("click", async () => {
       reader.readAsDataURL(blob);
     });
     const data = {
-      nama, pesan: $("pesan").value.trim(), layout,
+      nama, pesan: $("pesan").value.trim(), layout: photoCount(), layout_name: layout, frame: theme().name,
       base64, mime_type: "image/jpeg"
     };
     if (/^[A-Z0-9]{4,12}$/.test(guestCode)) data.kode = guestCode;
@@ -669,6 +767,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- Mulai ---------- */
+renderFrames();
 renderSlots();
 draw();
 </script>
