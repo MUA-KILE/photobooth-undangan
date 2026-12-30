@@ -75,6 +75,30 @@
     border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
   }
   .slot-btn.filled{border-style:solid;background:#eef6f0}
+  /* Pilihan kamera / galeri */
+  #pickSheet{
+    position:fixed;inset:0;z-index:45;display:none;background:rgba(4,41,29,.6);
+    align-items:flex-end;justify-content:center;
+  }
+  #pickSheet.open{display:flex}
+  #pickSheet .sheet{
+    width:100%;max-width:560px;background:var(--card);border-radius:22px 22px 0 0;
+    border-top:2px solid var(--gold);padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  #pickSheet h3{font-family:Georgia,serif;font-weight:600;font-size:19px;margin:0 0 14px;
+    text-align:center;color:var(--emerald)}
+  #pickSheet .opt{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+    border:2px solid #d8cfb8;background:#fff;border-radius:16px;padding:16px;
+    font:inherit;font-size:16px;font-weight:700;color:var(--emerald);margin-top:10px;
+  }
+  #pickSheet .opt .ico{font-size:26px;line-height:1}
+  #pickSheet .opt small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+  #pickSheet .opt:active{border-color:var(--gold);background:#fbf4df}
+  #pickSheet .cancel{
+    display:block;width:100%;border:0;background:none;cursor:pointer;margin-top:12px;
+    padding:12px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);
+  }
   #preview{width:auto;max-width:100%;max-height:82vh;height:auto;display:block;margin-inline:auto;border-radius:14px;margin-top:14px;
     box-shadow:0 6px 20px rgba(6,63,46,.25)}
   .btn{
@@ -228,6 +252,21 @@
     <button type="button" data-page="slideshow"><span class="ico">▶️</span>Slideshow</button>
   </div>
 </nav>
+
+<div id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="sheet">
+    <h3 id="pickTitle">Tambah Foto</h3>
+    <button type="button" class="opt" id="pickCamera">
+      <span class="ico">📷</span>
+      <span>Ambil dari Kamera<small>Foto langsung sekarang</small></span>
+    </button>
+    <button type="button" class="opt" id="pickGallery">
+      <span class="ico">🖼️</span>
+      <span>Ambil dari Galeri<small>Pilih foto yang sudah ada</small></span>
+    </button>
+    <button type="button" class="cancel" id="pickCancel">Batal</button>
+  </div>
+</div>
 
 <div id="light"><img alt="Foto"></div>
 
@@ -605,10 +644,24 @@ function renderSlots(){
   }
 }
 
+let pickIndex = 0;
 function pickPhoto(i){
+  pickIndex = i;
+  $("pickTitle").textContent = (images[i] ? "Ganti Foto " : "Tambah Foto ") + (i+1);
+  $("pickSheet").classList.add("open");
+}
+function closePick(){ $("pickSheet").classList.remove("open"); }
+$("pickCancel").addEventListener("click", closePick);
+$("pickSheet").addEventListener("click", e => { if (e.target === $("pickSheet")) closePick(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePick(); });
+$("pickCamera").addEventListener("click", () => { closePick(); openPicker(pickIndex, true); });
+$("pickGallery").addEventListener("click", () => { closePick(); openPicker(pickIndex, false); });
+
+function openPicker(i, fromCamera){
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*";
+  if (fromCamera) input.setAttribute("capture", "environment");
   input.addEventListener("change", async () => {
     const file = input.files && input.files[0];
     if (!file) return;
