@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kartu QR Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Montserrat,Arial,sans-serif;background:#e9e2d2;color:#17352a}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:#043326}
+.bar button{border:1px solid #c9a24b;background:linear-gradient(135deg,#e6c87a,#c9a24b);color:#2c1e05;font:inherit;font-weight:600;padding:10px 18px;border-radius:999px;cursor:pointer}
+.bar button.ghost{background:transparent;color:#e6c87a}
+.note{text-align:center;font-size:13px;padding:10px 16px 0}
+.sheet{display:flex;justify-content:center;padding:18px 12px 40px}
+.card{width:min(92vw,148mm);aspect-ratio:148/210;background:linear-gradient(160deg,#0a5c42,#043326 70%);color:#f7f1e3;border-radius:18px;position:relative;text-align:center;padding:9% 8%;box-shadow:0 18px 50px rgba(4,51,38,.35);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card:before{content:"";position:absolute;inset:14px;border:1px solid rgba(230,200,122,.75);border-radius:12px;pointer-events:none}
+.eyebrow{letter-spacing:.35em;font-size:clamp(10px,2.6vw,14px);color:#e6c87a}
+.names{font-family:"Great Vibes",cursive;font-size:clamp(44px,11vw,72px);line-height:1.15;margin:10px 0 2px;font-weight:400}
+.date{font-family:"Cormorant Garamond",serif;font-size:clamp(18px,4.5vw,26px);color:#f2d492}
+.qr{background:#fff;padding:14px;border-radius:16px;margin:6% 0;width:72%}
+.qr img{display:block;width:100%;height:auto}
+.scan{font-family:"Cormorant Garamond",serif;font-size:clamp(24px,6vw,36px);font-weight:600}
+.sub{font-size:clamp(12px,3.2vw,15px);line-height:1.6;color:#e9dfc8;margin-top:8px;max-width:90%}
+.steps{letter-spacing:.3em;font-size:clamp(10px,2.6vw,13px);color:#e6c87a;margin-top:6%}
+.dup{display:none}
+body.a4 .sheet{gap:0;padding:0}
+body.a4 .card{width:50%}
+body.a4 .dup{display:flex}
+@media print{
+  @page{size:A5;margin:0}
+  .bar,.note{display:none!important}
+  body{background:#fff}.sheet{padding:0}
+  .card{width:148mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.a4 .card{width:148.5mm;height:210mm}
+}
+</style></head><body>
+<div class="bar">
+  <button id="printBtn">Cetak Kartu</button>
+  <button class="ghost" id="sizeBtn">Ukuran: A5</button>
+</div>
+<p class="note" id="note">Memuat nama &amp; tanggal dari spreadsheet undangan…</p>
+<div class="sheet" id="sheet"></div>
+<script>
+const API_URL="https://script.google.com/macros/s/AKfycbwiQHgq4HIKhxhjZj8uJwtcKTghoKSMEFCAwdC4AYFP1adbGhlSMR9tYa2pAFooUfOTyw/exec";
+let names="Farid & Wita", dateText="12 . 06 . 2027";
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmtDate(iso){
+  const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3]+" . "+m[2]+" . "+m[1] : null;
+}
+function cardHTML(dup){
+  return '<section class="card'+(dup?' dup':'')+'">'
+    +'<div class="eyebrow">PHOTO BOOTH WEDDING</div>'
+    +'<div class="names">'+esc(names)+'</div>'
+    +'<div class="date">'+esc(dateText)+'</div>'
+    +'<div class="qr"><img src="qr.png" alt="QR Photobooth"></div>'
+    +'<div class="scan">Scan untuk berbagi foto</div>'
+    +'<div class="sub">Unggah momen terbaikmu dari acara ini, biar tidak ada yang terlewat oleh pengantin.</div>'
+    +'<div class="steps">SCAN &bull; FOTO &bull; KIRIM</div></section>';
+}
+function render(){document.getElementById("sheet").innerHTML=cardHTML(false)+cardHTML(true)}
+render();
+fetch(API_URL+"?api=undangan_data&_="+Date.now(),{cache:"no-store"})
+  .then(r=>r.json())
+  .then(j=>{
+    const d=j&&j.data;
+    if(d){
+      const g=(d.groom&&(d.groom.shortName||d.groom.name))||"";
+      const b=(d.bride&&(d.bride.shortName||d.bride.name))||"";
+      if(g&&b)names=g+" & "+b;
+      const f=fmtDate(d.weddingDateISO);
+      if(f)dateText=f;
+      render();
+      document.getElementById("note").textContent="Nama & tanggal otomatis dari spreadsheet undangan. Tinggal cetak.";
+    }else{
+      document.getElementById("note").textContent="Data spreadsheet belum terbaca, memakai nama & tanggal terakhir. Coba muat ulang.";
+    }
+  })
+  .catch(()=>{document.getElementById("note").textContent="Gagal memuat data spreadsheet, memakai nama & tanggal terakhir. Coba muat ulang."});
+document.getElementById("printBtn").addEventListener("click",()=>window.print());
+document.getElementById("sizeBtn").addEventListener("click",e=>{
+  const a4=document.body.classList.toggle("a4");
+  e.target.textContent=a4?"Ukuran: A4 isi 2":"Ukuran: A5";
+  let st=document.getElementById("pageSize");
+  if(!st){st=document.createElement("style");st.id="pageSize";document.head.appendChild(st)}
+  st.textContent=a4?"@media print{@page{size:A4 landscape;margin:0}}":"";
+});
+</script></body></html>
