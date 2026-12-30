@@ -167,18 +167,24 @@
     transition:opacity .6s ease;
   }
   #show img.fade{opacity:0}
-  #show .caption{text-align:center;padding:0 18px 8px}
-  #show .caption .nama{font-family:Georgia,serif;font-size:26px;color:var(--gold2)}
-  #show .caption .pesan{font-size:16px;opacity:.92;margin-top:2px}
+  #show .caption{text-align:center;padding:0 14px 6px;min-width:0}
+  #show .caption .nama{font-family:Georgia,serif;font-size:clamp(20px,6vw,26px);line-height:1.15;color:var(--gold2);overflow-wrap:anywhere}
+  #show .caption .pesan{font-size:clamp(13px,4vw,16px);line-height:1.3;opacity:.92;margin-top:2px;overflow-wrap:anywhere}
   #show .bar{
-    display:flex;gap:10px;justify-content:center;align-items:center;
-    padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:center;
+    width:100%;box-sizing:border-box;
+    padding:8px 10px calc(12px + env(safe-area-inset-bottom));
   }
   #show .bar button{
-    border:1.5px solid var(--gold);background:transparent;color:var(--cream);
-    border-radius:999px;padding:10px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+    min-width:0;border:1.5px solid var(--gold);background:transparent;color:var(--cream);
+    border-radius:999px;padding:9px 2px;font:inherit;font-size:clamp(11px,3.3vw,14px);
+    font-weight:600;cursor:pointer;white-space:nowrap;
   }
-  #show .bar .count{font-size:13px;opacity:.8;min-width:64px;text-align:center}
+  #show .bar .count{grid-column:1/-1;grid-row:1;font-size:12px;opacity:.8;text-align:center;line-height:1}
+  #show .bar #prev{grid-column:1;grid-row:2}
+  #show .bar #next{grid-column:2;grid-row:2}
+  #show .bar #hide{grid-column:3;grid-row:2}
+  #show .bar #exit{grid-column:4;grid-row:2}
   /* Lightbox */
   #light{
     position:fixed;inset:0;z-index:40;display:none;background:rgba(4,41,29,.94);
@@ -1249,20 +1255,34 @@ $("light").addEventListener("click", () => $("light").classList.remove("open"));
 
 /* ---------- Slideshow operator ---------- */
 let showPhotos = [], showIndex = 0, showTimer = null, showRefresh = null, operatorPin = "";
+let showToken = 0, showShownId = "";
 
 function showCurrent(){
   if (!showPhotos.length) return;
-  const p = showPhotos[showIndex % showPhotos.length];
+  showIndex = ((showIndex % showPhotos.length) + showPhotos.length) % showPhotos.length;
+  const idx = showIndex;
+  const p = showPhotos[idx];
   const img = $("showImg");
-  img.classList.add("fade");
-  setTimeout(() => {
+  const token = ++showToken;
+  // Nama, pesan, dan nomor hanya diganti bersamaan dengan fotonya,
+  // setelah foto berikutnya benar-benar termuat. Jadi caption tidak
+  // pernah menempel ke foto sebelumnya.
+  const apply = () => {
+    if (token !== showToken) return;
     img.src = p.thumbnail;
-    img.onload = () => img.classList.remove("fade");
-    setTimeout(() => img.classList.remove("fade"), 800);
-  }, 250);
-  $("showNama").textContent = p.nama || "";
-  $("showPesan").textContent = p.pesan || "";
-  $("count").textContent = (showIndex % showPhotos.length + 1) + " / " + showPhotos.length;
+    img.alt = p.nama ? "Foto " + p.nama : "Foto";
+    $("showNama").textContent = p.nama || "";
+    $("showPesan").textContent = p.pesan || "";
+    $("count").textContent = (idx + 1) + " / " + showPhotos.length;
+    showShownId = p.id || "";
+    requestAnimationFrame(() => img.classList.remove("fade"));
+  };
+  img.classList.add("fade");
+  const pre = new Image();
+  pre.onload = apply;
+  pre.onerror = apply;
+  pre.src = p.thumbnail;
+  if (pre.complete) apply();
 }
 function showStep(d){
   if (!showPhotos.length) return;
@@ -1281,9 +1301,16 @@ async function refreshShow(){
   try {
     const r = await apiPost("photobooth_slideshow", { pin: operatorPin });
     if (r && r.success && r.photos && r.photos.length) {
+      const currentId = showPhotos[showIndex] && showPhotos[showIndex].id;
       showPhotos = r.photos;
-      showIndex = showIndex % showPhotos.length;
-      showCurrent();
+      const kept = showPhotos.findIndex(x => x.id === currentId);
+      showIndex = kept >= 0 ? kept : showIndex % showPhotos.length;
+      // Foto yang sedang tampil tidak digambar ulang; cukup perbarui nomor.
+      if (showPhotos[showIndex].id === showShownId) {
+        $("count").textContent = (showIndex + 1) + " / " + showPhotos.length;
+      } else {
+        showCurrent();
+      }
     }
   } catch (e) { /* tetap jalan */ }
 }
