@@ -646,8 +646,12 @@ function floralCluster(cx,cy,scale,t,flip){
 function drawHeadOrnament(t,cx,cy,w){
   const motif = (NAME_ART[t.name] || {}).motif || "hairline";
   ctx.save();
-  ctx.translate(cx,cy); ctx.scale(1,.55); ctx.translate(-cx,-cy);
-  drawNameMotif(t,motif,cx,cy,w);
+  // Skala proporsional dari pojokan: lebar & tinggi mengecil bareng
+  // (s,s), bukan ditarik dari atas/bawah (1,.55) yang bikin ikon gepeng.
+  // Lebar motif dibagi s supaya bentang garisnya tetap selebar w.
+  const s = .55;
+  ctx.translate(cx,cy); ctx.scale(s,s); ctx.translate(-cx,-cy);
+  drawNameMotif(t,motif,cx,cy,w/s);
   ctx.restore();
 }
 
