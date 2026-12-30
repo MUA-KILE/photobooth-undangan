@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photobooth Farid &amp; Wita</title>
+<meta name="description" content="Photobooth pernikahan Farid dan Wita">
+<meta name="theme-color" content="#063f2e">
+<style>
+  :root{
+    --emerald:#063f2e; --emerald2:#0a5c42; --gold:#c9a24b; --gold2:#e6c87a;
+    --cream:#f7f1e3; --ink:#17352a; --muted:#6b7a72; --card:#fffdf7;
+    --radius:18px; --shadow:0 10px 30px rgba(6,63,46,.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,var(--emerald),var(--emerald2));
+    color:var(--ink); min-height:100dvh;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 96px}
+  header{text-align:center;color:var(--cream);padding:14px 0 18px}
+  header .small{letter-spacing:.35em;font-size:11px;color:var(--gold2);text-transform:uppercase}
+  header h1{
+    font-family:Georgia,"Times New Roman",serif;font-weight:600;
+    font-size:42px;margin:6px 0 2px;line-height:1.1;
+  }
+  header h1 .amp{color:var(--gold2);font-style:italic}
+  header .date{letter-spacing:.3em;font-size:13px;color:var(--cream);opacity:.9}
+  header .title{margin-top:10px;font-size:15px;color:var(--gold2);letter-spacing:.2em;text-transform:uppercase}
+  .card{
+    background:var(--card);border:1px solid rgba(201,162,75,.55);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;
+  }
+  .card + .card{margin-top:16px}
+  h2{font-family:Georgia,serif;font-weight:600;font-size:22px;margin:0 0 12px;color:var(--emerald)}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--emerald)}
+  input[type=text],input[type=password],textarea{
+    width:100%;padding:12px 14px;border:1px solid #d8cfb8;border-radius:12px;
+    font:inherit;font-size:16px;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:64px}
+  input[readonly]{background:#f3ecda}
+  .layouts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .layout-btn{
+    border:2px solid #d8cfb8;background:#fff;border-radius:14px;padding:10px 4px 8px;
+    font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;
+  }
+  .layout-btn .mini{display:grid;gap:3px;height:44px;margin:0 8px 6px}
+  .layout-btn .mini i{background:#e9dfc6;border-radius:4px;display:block}
+  .layout-btn.active{border-color:var(--gold);color:var(--emerald);background:#fbf4df}
+  .layout-btn.active .mini i{background:var(--gold2)}
+  .mini.l1{grid-template-columns:1fr}
+  .mini.l2{grid-template-rows:1fr 1fr}
+  .mini.l3{grid-template-columns:1fr 1fr;grid-template-rows:1.4fr 1fr}
+  .mini.l3 i:first-child{grid-column:1/3}
+  .mini.l4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .slots{display:grid;gap:10px;margin-top:12px}
+  .slot-btn{
+    border:2px dashed var(--gold);background:#fbf4df;color:var(--emerald);
+    border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .slot-btn.filled{border-style:solid;background:#eef6f0}
+  #preview{width:100%;height:auto;display:block;border-radius:14px;margin-top:14px;
+    box-shadow:0 6px 20px rgba(6,63,46,.25)}
+  .btn{
+    display:block;width:100%;border:0;border-radius:999px;cursor:pointer;
+    padding:15px 20px;font:inherit;font-size:16px;font-weight:700;margin-top:16px;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3d2c05;
+  }
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btn.ghost{background:transparent;border:1.5px solid var(--gold);color:var(--emerald)}
+  .msg{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:14px;text-align:center}
+  .msg.ok{display:block;background:#e6f3ea;color:#14532d}
+  .msg.err{display:block;background:#fbe9e7;color:#7c2d12}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .photo{background:#fff;border:1px solid #e7ddc4;border-radius:16px;overflow:hidden}
+  .photo img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;cursor:pointer;background:#e9dfc6}
+  .photo .meta{padding:10px 12px 12px}
+  .photo .nama{font-weight:700;font-size:14px;color:var(--emerald)}
+  .photo .pesan{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
+  .photo .actions{display:flex;gap:8px;margin-top:10px}
+  .photo .actions button{
+    flex:1;border:1.5px solid var(--gold);background:#fbf4df;color:var(--emerald);
+    border-radius:999px;padding:8px 4px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+  }
+  .photo .actions button.liked{background:var(--gold);color:#3d2c05}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
+  nav.tabs{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:rgba(6,63,46,.97);border-top:1px solid rgba(201,162,75,.6);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.tabs .inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+  nav.tabs button{
+    background:none;border:0;color:var(--cream);opacity:.75;cursor:pointer;
+    font:inherit;font-size:13px;font-weight:600;padding:12px 4px 10px;
+  }
+  nav.tabs button .ico{display:block;font-size:20px;line-height:1;margin-bottom:3px}
+  nav.tabs button.active{opacity:1;color:var(--gold2);box-shadow:inset 0 2px 0 var(--gold)}
+  .page{display:none}
+  .page.active{display:block}
+  /* Slideshow */
+  #show{
+    position:fixed;inset:0;z-index:50;display:none;background:#04291d;color:var(--cream);
+  }
+  #show.open{display:flex;flex-direction:column}
+  #show .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:18px}
+  #show img{
+    max-width:100%;max-height:100%;border-radius:14px;
+    border:2px solid rgba(201,162,75,.8);box-shadow:0 18px 50px rgba(0,0,0,.5);
+    transition:opacity .6s ease;
+  }
+  #show img.fade{opacity:0}
+  #show .caption{text-align:center;padding:0 18px 8px}
+  #show .caption .nama{font-family:Georgia,serif;font-size:26px;color:var(--gold2)}
+  #show .caption .pesan{font-size:16px;opacity:.92;margin-top:2px}
+  #show .bar{
+    display:flex;gap:10px;justify-content:center;align-items:center;
+    padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  #show .bar button{
+    border:1.5px solid var(--gold);background:transparent;color:var(--cream);
+    border-radius:999px;padding:10px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  #show .bar .count{font-size:13px;opacity:.8;min-width:64px;text-align:center}
+  /* Lightbox */
+  #light{
+    position:fixed;inset:0;z-index:40;display:none;background:rgba(4,41,29,.94);
+    align-items:center;justify-content:center;padding:18px;cursor:pointer;
+  }
+  #light.open{display:flex}
+  #light img{max-width:100%;max-height:100%;border-radius:14px;border:2px solid rgba(201,162,75,.8)}
+  @media (min-width:900px){
+    .wrap{max-width:880px}
+    nav.tabs .inner{max-width:880px}
+    .grid{grid-template-columns:repeat(3,1fr)}
+    #foto .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="small">The Wedding Of</div>
+    <h1>Farid <span class="amp">&amp;</span> Wita</h1>
+    <div class="date">12 . 06 . 2027</div>
+    <div class="title">Photobooth</div>
+  </header>
+
+  <!-- FOTO -->
+  <section class="page active" id="foto">
+    <div class="card">
+      <div class="cols">
+        <div>
+          <h2>Pilih Foto</h2>
+          <label>Layout</label>
+          <div class="layouts" id="layouts">
+            <button type="button" class="layout-btn active" data-layout="1">
+              <span class="mini l1"><i></i></span>1 Foto</button>
+            <button type="button" class="layout-btn" data-layout="2">
+              <span class="mini l2"><i></i><i></i></span>2 Foto</button>
+            <button type="button" class="layout-btn" data-layout="3">
+              <span class="mini l3"><i></i><i></i><i></i></span>3 Foto</button>
+            <button type="button" class="layout-btn" data-layout="4">
+              <span class="mini l4"><i></i><i></i><i></i><i></i></span>4 Foto</button>
+          </div>
+          <div class="slots" id="slots"></div>
+          <label for="nama">Nama</label>
+          <input type="text" id="nama" maxlength="80" placeholder="Nama kamu" autocomplete="name">
+          <label for="pesan">Pesan</label>
+          <textarea id="pesan" maxlength="200" placeholder="Tulis pesan singkat"></textarea>
+          <button type="button" class="btn" id="kirim">Kirim Foto</button>
+          <div class="msg" id="msg"></div>
+        </div>
+        <div>
+          <canvas id="preview" width="1200" height="1500"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERI -->
+  <section class="page" id="galeri">
+    <div class="card">
+      <h2>Galeri</h2>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="galeriEmpty" style="display:none">Belum ada foto.</div>
+      <button type="button" class="btn ghost" id="refresh">Muat Ulang</button>
+    </div>
+  </section>
+
+  <!-- SLIDESHOW -->
+  <section class="page" id="slideshow">
+    <div class="card">
+      <h2>Slideshow</h2>
+      <label for="pin">PIN Operator</label>
+      <input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="PIN">
+      <button type="button" class="btn" id="mulai">Mulai</button>
+      <div class="msg" id="showMsg"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <div class="inner">
+    <button type="button" data-page="foto" class="active"><span class="ico">📷</span>Foto</button>
+    <button type="button" data-page="galeri"><span class="ico">🖼️</span>Galeri</button>
+    <button type="button" data-page="slideshow"><span class="ico">▶️</span>Slideshow</button>
+  </div>
+</nav>
+
+<div id="light"><img alt="Foto"></div>
+
+<div id="show">
+  <div class="stage"><img id="showImg" alt="Foto"></div>
+  <div class="caption">
+    <div class="nama" id="showNama"></div>
+    <div class="pesan" id="showPesan"></div>
+  </div>
+  <div class="bar">
+    <button type="button" id="prev">Sebelumnya</button>
+    <span class="count" id="count"></span>
+    <button type="button" id="next">Berikutnya</button>
+    <button type="button" id="hide">Sembunyikan</button>
+    <button type="button" id="exit">Keluar</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const API_URL = "https://script.google.com/macros/s/AKfycbwiQHgq4HIKhxhjZj8uJwtcKTghoKSMEFCAwdC4AYFP1adbGhlSMR9tYa2pAFooUfOTyw/exec";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+
+async function apiGet(params){
+  const r = await fetch(API_URL + "?" + params + "&_=" + Date.now(), { cache:"no-store" });
+  return r.json();
+}
+async function apiPost(action, data){
+  const r = await fetch(API_URL, {
+    method:"POST",
+    headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, data })
+  });
+  return r.json();
+}
+
+/* ---------- Tab ---------- */
+document.querySelectorAll("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === btn.dataset.page));
+    if (btn.dataset.page === "galeri") loadGallery();
+    window.scrollTo({ top:0 });
+  });
+});
+
+/* ---------- Kode tamu (?k=) ---------- */
+const guestCode = (new URLSearchParams(location.search).get("k") || "").trim().toUpperCase();
+if (/^[A-Z0-9]{4,12}$/.test(guestCode)) {
+  apiGet("api=undangan_tamu&k=" + encodeURIComponent(guestCode))
+    .then(r => {
+      if (r && r.valid && r.guest && r.guest.nama) {
+        $("nama").value = r.guest.nama;
+        $("nama").readOnly = true;
+        draw();
+      }
+    })
+    .catch(() => {});
+}
+
+/* ---------- Canvas frame ---------- */
+const W = 1200, H = 1500;
+const canvas = $("preview"), ctx = canvas.getContext("2d");
+let layout = 1;
+const images = [null, null, null, null];
+
+function slotsFor(n){
+  const x = 90, y = 270, w = W - 180, h = 950, g = 24;
+  if (n === 1) return [{x, y, w, h}];
+  if (n === 2) {
+    const hh = (h - g) / 2;
+    return [{x, y, w, h:hh}, {x, y:y+hh+g, w, h:hh}];
+  }
+  if (n === 3) {
+    const topH = 540, botH = h - topH - g, bw = (w - g) / 2;
+    return [
+      {x, y, w, h:topH},
+      {x, y:y+topH+g, w:bw, h:botH},
+      {x:x+bw+g, y:y+topH+g, w:bw, h:botH}
+    ];
+  }
+  const bw = (w - g) / 2, bh = (h - g) / 2;
+  return [
+    {x, y, w:bw, h:bh},
+    {x:x+bw+g, y, w:bw, h:bh},
+    {x, y:y+bh+g, w:bw, h:bh},
+    {x:x+bw+g, y:y+bh+g, w:bw, h:bh}
+  ];
+}
+
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x+r, y);
+  c.arcTo(x+w, y, x+w, y+h, r);
+  c.arcTo(x+w, y+h, x, y+h, r);
+  c.arcTo(x, y+h, x, y, r);
+  c.arcTo(x, y, x+w, y, r);
+  c.closePath();
+}
+
+function drawCover(img, s){
+  const scale = Math.max(s.w / img.width, s.h / img.height);
+  const dw = img.width * scale, dh = img.height * scale;
+  ctx.drawImage(img, s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2, dw, dh);
+}
+
+function wrapText(text, maxWidth, maxLines){
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const test = line ? line + " " + word : word;
+    if (ctx.measureText(test).width <= maxWidth || !line) line = test;
+    else { lines.push(line); line = word; if (lines.length === maxLines) break; }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+    lines[maxLines-1] = lines[maxLines-1].replace(/\s*\S*$/, "") + "…";
+  }
+  return lines;
+}
+
+function draw(){
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#0a5c42");
+  grad.addColorStop(1, "#063f2e");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Bingkai emas
+  ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 4;
+  roundRect(ctx, 36, 36, W-72, H-72, 36); ctx.stroke();
+  ctx.strokeStyle = "rgba(230,200,122,.65)"; ctx.lineWidth = 2;
+  roundRect(ctx, 54, 54, W-108, H-108, 28); ctx.stroke();
+
+  // Kepala
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e6c87a";
+  ctx.font = "600 30px Georgia, serif";
+  ctx.fillText("F A R I D   &   W I T A", W/2, 140);
+  ctx.fillStyle = "#f7f1e3";
+  ctx.font = "italic 44px Georgia, serif";
+  ctx.fillText("Photobooth", W/2, 200);
+  ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W/2-130, 228); ctx.lineTo(W/2+130, 228); ctx.stroke();
+
+  // Foto
+  slotsFor(layout).forEach((s, i) => {
+    ctx.save();
+    roundRect(ctx, s.x, s.y, s.w, s.h, 24);
+    ctx.clip();
+    if (images[i]) {
+      drawCover(images[i], s);
+    } else {
+      ctx.fillStyle = "rgba(247,241,227,.14)";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "#e6c87a";
+      ctx.font = "600 40px system-ui, sans-serif";
+      ctx.fillText("Foto " + (i+1), s.x + s.w/2, s.y + s.h/2 + 14);
+    }
+    ctx.restore();
+    ctx.strokeStyle = "#c9a24b"; ctx.lineWidth = 3;
+    roundRect(ctx, s.x, s.y, s.w, s.h, 24); ctx.stroke();
+  });
+
+  // Kaki: nama + pesan + tanggal
+  const nama = $("nama").value.trim();
+  const pesan = $("pesan").value.trim();
+  ctx.fillStyle = "#f7f1e3";
+  ctx.font = "600 46px Georgia, serif";
+  ctx.fillText(nama || "Nama Kamu", W/2, 1300, W-220);
+  ctx.fillStyle = "#e6c87a";
+  ctx.font = "34px Georgia, serif";
+  wrapText(pesan, W-260, 2).forEach((line, i) => {
+    ctx.fillText(line, W/2, 1352 + i*44);
+  });
+  ctx.fillStyle = "rgba(247,241,227,.85)";
+  ctx.font = "28px system-ui, sans-serif";
+  ctx.fillText("1 2 . 0 6 . 2 0 2 7", W/2, 1448);
+}
+
+/* ---------- Pilih foto ---------- */
+function renderSlots(){
+  const box = $("slots");
+  box.innerHTML = "";
+  for (let i = 0; i < layout; i++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "slot-btn" + (images[i] ? " filled" : "");
+    btn.textContent = images[i] ? "Foto " + (i+1) + " ✓ — Ganti" : "Tambah Foto " + (i+1);
+    btn.addEventListener("click", () => pickPhoto(i));
+    box.appendChild(btn);
+  }
+}
+
+function pickPhoto(i){
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      let bmp;
+      try { bmp = await createImageBitmap(file); }
+      catch (e) {
+        bmp = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = URL.createObjectURL(file);
+        });
+      }
+      images[i] = bmp;
+      renderSlots();
+      draw();
+    } catch (e) {
+      showMsg("Foto tidak bisa dibuka. Pilih foto lain.", false);
+    }
+  });
+  input.click();
+}
+
+document.querySelectorAll(".layout-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    layout = parseInt(btn.dataset.layout, 10);
+    document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderSlots();
+    draw();
+  });
+});
+$("nama").addEventListener("input", draw);
+$("pesan").addEventListener("input", draw);
+
+function showMsg(text, ok){
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (ok ? "ok" : "err");
+}
+
+/* ---------- Kirim ---------- */
+$("kirim").addEventListener("click", async () => {
+  const nama = $("nama").value.trim();
+  if (nama.length < 2) { showMsg("Nama wajib diisi.", false); return; }
+  for (let i = 0; i < layout; i++) {
+    if (!images[i]) { showMsg("Foto " + (i+1) + " belum dipilih.", false); return; }
+  }
+  const btn = $("kirim");
+  btn.disabled = true;
+  btn.textContent = "Mengirim…";
+  try {
+    draw();
+    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.88));
+    if (!blob) throw new Error("Foto gagal dibuat.");
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    const data = {
+      nama, pesan: $("pesan").value.trim(), layout,
+      base64, mime_type: "image/jpeg"
+    };
+    if (/^[A-Z0-9]{4,12}$/.test(guestCode)) data.kode = guestCode;
+    const r = await apiPost("photobooth_upload", data);
+    if (!r || !r.success) throw new Error((r && r.message) || "Gagal terkirim.");
+    showMsg("Foto terkirim. Terima kasih!", true);
+    $("pesan").value = "";
+    for (let i = 0; i < 4; i++) images[i] = null;
+    renderSlots();
+    draw();
+  } catch (e) {
+    showMsg(e.message || "Gagal terkirim. Coba lagi.", false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Kirim Foto";
+  }
+});
+
+/* ---------- Galeri ---------- */
+const liked = new Set(JSON.parse(localStorage.getItem("pb_liked") || "[]"));
+let gallery = [];
+
+async function loadGallery(){
+  try {
+    const r = await apiGet("api=photobooth_list&limit=60");
+    gallery = (r && r.photos) || [];
+  } catch (e) { gallery = []; }
+  renderGallery();
+}
+
+function renderGallery(){
+  const grid = $("grid");
+  grid.innerHTML = "";
+  $("galeriEmpty").style.display = gallery.length ? "none" : "block";
+  gallery.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "photo";
+    div.innerHTML =
+      '<img loading="lazy" alt="Foto" src="' + esc(p.thumbnail) + '">' +
+      '<div class="meta"><div class="nama">' + esc(p.nama) + "</div>" +
+      (p.pesan ? '<div class="pesan">' + esc(p.pesan) + "</div>" : "") +
+      '<div class="actions">' +
+      '<button type="button" data-like class="' + (liked.has(p.id) ? "liked" : "") + '">♥ ' + (p.likes || 0) + "</button>" +
+      '<button type="button" data-download>Unduh</button>' +
+      "</div></div>";
+    div.querySelector("img").addEventListener("click", () => {
+      $("light").querySelector("img").src = p.thumbnail;
+      $("light").classList.add("open");
+    });
+    div.querySelector("[data-like]").addEventListener("click", ev => likePhoto(p, ev.currentTarget));
+    div.querySelector("[data-download]").addEventListener("click", () => downloadPhoto(p));
+    grid.appendChild(div);
+  });
+}
+
+async function likePhoto(p, btn){
+  if (liked.has(p.id)) return;
+  liked.add(p.id);
+  localStorage.setItem("pb_liked", JSON.stringify([...liked]));
+  p.likes = (p.likes || 0) + 1;
+  btn.classList.add("liked");
+  btn.textContent = "♥ " + p.likes;
+  try {
+    const r = await apiPost("photobooth_like", { id: p.id });
+    if (r && r.success && typeof r.likes === "number") {
+      p.likes = r.likes;
+      btn.textContent = "♥ " + p.likes;
+    }
+  } catch (e) { /* tetap tampil */ }
+}
+
+async function downloadPhoto(p){
+  try {
+    const r = await fetch(p.url);
+    if (!r.ok) throw new Error("gagal");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "photobooth-" + p.id.toLowerCase() + ".jpg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) {
+    window.open(p.url, "_blank");
+  }
+}
+
+$("refresh").addEventListener("click", loadGallery);
+$("light").addEventListener("click", () => $("light").classList.remove("open"));
+
+/* ---------- Slideshow operator ---------- */
+let showPhotos = [], showIndex = 0, showTimer = null, showRefresh = null, operatorPin = "";
+
+function showCurrent(){
+  if (!showPhotos.length) return;
+  const p = showPhotos[showIndex % showPhotos.length];
+  const img = $("showImg");
+  img.classList.add("fade");
+  setTimeout(() => {
+    img.src = p.thumbnail;
+    img.onload = () => img.classList.remove("fade");
+    setTimeout(() => img.classList.remove("fade"), 800);
+  }, 250);
+  $("showNama").textContent = p.nama || "";
+  $("showPesan").textContent = p.pesan || "";
+  $("count").textContent = (showIndex % showPhotos.length + 1) + " / " + showPhotos.length;
+}
+function showStep(d){
+  if (!showPhotos.length) return;
+  showIndex = (showIndex + d + showPhotos.length) % showPhotos.length;
+  showCurrent();
+  restartShowTimer();
+}
+function restartShowTimer(){
+  clearInterval(showTimer);
+  showTimer = setInterval(() => {
+    showIndex = (showIndex + 1) % Math.max(showPhotos.length, 1);
+    showCurrent();
+  }, 5000);
+}
+async function refreshShow(){
+  try {
+    const r = await apiPost("photobooth_slideshow", { pin: operatorPin });
+    if (r && r.success && r.photos && r.photos.length) {
+      showPhotos = r.photos;
+      showIndex = showIndex % showPhotos.length;
+      showCurrent();
+    }
+  } catch (e) { /* tetap jalan */ }
+}
+
+$("mulai").addEventListener("click", async () => {
+  const pin = $("pin").value.trim();
+  const m = $("showMsg");
+  if (!pin) { m.textContent = "PIN wajib diisi."; m.className = "msg err"; return; }
+  const btn = $("mulai");
+  btn.disabled = true;
+  btn.textContent = "Memuat…";
+  try {
+    const r = await apiPost("photobooth_slideshow", { pin });
+    if (!r || !r.success) throw new Error((r && r.message) || "PIN salah.");
+    if (!r.photos || !r.photos.length) throw new Error("Belum ada foto.");
+    operatorPin = pin;
+    showPhotos = r.photos;
+    showIndex = 0;
+    m.className = "msg";
+    $("show").classList.add("open");
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    showCurrent();
+    restartShowTimer();
+    clearInterval(showRefresh);
+    showRefresh = setInterval(refreshShow, 60000);
+  } catch (e) {
+    m.textContent = e.message || "Gagal mulai.";
+    m.className = "msg err";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Mulai";
+  }
+});
+
+function exitShow(){
+  clearInterval(showTimer);
+  clearInterval(showRefresh);
+  $("show").classList.remove("open");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$("exit").addEventListener("click", exitShow);
+$("next").addEventListener("click", () => showStep(1));
+$("prev").addEventListener("click", () => showStep(-1));
+$("hide").addEventListener("click", async () => {
+  if (!showPhotos.length) return;
+  const p = showPhotos[showIndex % showPhotos.length];
+  if (!confirm("Sembunyikan foto ini?")) return;
+  try {
+    const r = await apiPost("photobooth_hide", { pin: operatorPin, id: p.id });
+    if (!r || !r.success) throw new Error((r && r.message) || "Gagal.");
+    showPhotos = showPhotos.filter(x => x.id !== p.id);
+    if (!showPhotos.length) { exitShow(); return; }
+    showIndex = showIndex % showPhotos.length;
+    showCurrent();
+  } catch (e) { alert(e.message || "Gagal."); }
+});
+document.addEventListener("keydown", e => {
+  if (!$("show").classList.contains("open")) return;
+  if (e.key === "ArrowRight" || e.key === " ") showStep(1);
+  else if (e.key === "ArrowLeft") showStep(-1);
+  else if (e.key === "Escape") exitShow();
+});
+
+/* ---------- Mulai ---------- */
+renderSlots();
+draw();
+</script>
+</body>
+</html>
