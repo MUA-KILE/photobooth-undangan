@@ -1799,7 +1799,10 @@ function showAdvance(d, force){
   showCurrent();
 }
 function showStep(d){
-  showAdvance(d);
+  /* Tombol Sebelumnya/Berikutnya (dan panah keyboard) pilihan
+     operator: tetap aktif meski pesan video sedang berputar.
+     Hanya timer otomatis yang menunggu video sampai habis. */
+  showAdvance(d, true);
   restartShowTimer();
   revealShowControls();
 }
