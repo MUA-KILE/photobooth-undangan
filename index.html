@@ -206,6 +206,27 @@
   #show.controls-hidden .caption,#show.controls-hidden .bar{
     opacity:0;transform:translateY(12px);pointer-events:none;
   }
+  /* Khusus pesan video dari undangan (tanpa frame): nama & pesan
+     tampil menetap di strip bawah video, tidak ikut hilang bersama
+     tombol operator. Video mengecil ke area di atas strip itu,
+     jadi caption tidak menutupi videonya. Foto frame tetap seperti
+     semula: nama & ucapan sudah tercetak di frame, caption layar
+     ikut sembunyi supaya foto full. */
+  #show.video-active .stage{bottom:calc(112px + env(safe-area-inset-bottom))}
+  #show.video-active .caption{
+    bottom:0;height:calc(112px + env(safe-area-inset-bottom));
+    box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(4,41,29,.55),rgba(4,41,29,.95) 32%);
+  }
+  #show.video-active .caption .nama{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #show.video-active .caption .pesan{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  }
+  #show.video-active .bar{bottom:calc(112px + env(safe-area-inset-bottom))}
+  #show.video-active.controls-hidden .caption{opacity:1;transform:none}
   #showNew{
     position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:4;
     background:rgba(6,63,46,.92);color:var(--gold2);border:1px solid rgba(201,162,75,.85);
@@ -1717,6 +1738,9 @@ function showCurrent(){
   const p = showPhotos[idx];
   const img = $("showImg");
   const token = ++showToken;
+  /* Video undangan: caption nama/pesan menetap di bawah video.
+     Foto frame: kembali seperti semula, caption ikut sembunyi. */
+  $("show").classList.toggle("video-active", isVideo(p));
   stopShowVideo(isVideo(p));
   if (isVideo(p)) {
     // Pesan video tampil full layar bersuara sampai habis; lagu
@@ -1893,7 +1917,7 @@ function exitShow(){
   clearTimeout(showNewTimer);
   showNewQueue = [];
   stopShowMusic();   // lagu berhenti begitu keluar slideshow
-  $("show").classList.remove("open", "controls-hidden");
+  $("show").classList.remove("open", "controls-hidden", "video-active");
   $("showNew").classList.remove("show");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
