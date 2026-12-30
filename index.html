@@ -181,7 +181,7 @@
   .wrap{padding:10px 12px 84px}
   #foto .card{padding:10px}
   #foto h2{display:none}
-  #preview{max-height:42dvh;margin-top:0}
+  #preview{max-height:52dvh;margin-top:0}
   .opt-row{display:flex;align-items:center;gap:8px;margin-top:8px}
   .opt-row .lbl{flex:0 0 52px;font-size:12px;font-weight:700;color:var(--emerald)}
   .opt-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
@@ -196,6 +196,10 @@
   #step2{display:none}
   #step2.open{display:block}
   #step1.hide{display:none}
+  .opt-grid{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:8px}
+  .opt-grid label{margin:0;font-size:11px}
+  .opt-grid select{width:100%;margin-top:3px;padding:9px 6px;border:1.5px solid #d8cfb8;border-radius:10px;
+    font:inherit;font-size:13px;font-weight:600;color:var(--emerald);background:#fff}
   .btn-row{display:flex;gap:8px}
   .btn-row .btn{flex:1}
   @media (min-width:900px){ #preview{max-height:62dvh} }
@@ -215,18 +219,20 @@
     <div class="card">
       <canvas id="preview" width="1200" height="1800"></canvas>
       <div id="step1">
-        <div class="opt-row"><span class="lbl">Layout</span><div class="opt-scroll" id="layouts">
-            <button type="button" class="layout-btn active" data-layout="besar"><span class="mini besar"><i></i></span>Postcard 1</button>
-            <button type="button" class="layout-btn" data-layout="tumpuk"><span class="mini tumpuk"><i></i><i></i></span>Postcard 2</button>
-            <button type="button" class="layout-btn" data-layout="samping"><span class="mini samping"><i></i><i></i></span>2 Samping</button>
-            <button type="button" class="layout-btn" data-layout="strip3"><span class="mini strip3"><i></i><i></i><i></i></span>Strip 3</button>
-            <button type="button" class="layout-btn" data-layout="mosaik"><span class="mini mosaik"><i></i><i></i><i></i></span>Mosaik 3</button>
-            <button type="button" class="layout-btn" data-layout="grid4"><span class="mini grid4"><i></i><i></i><i></i><i></i></span>Grid 4</button>
-            <button type="button" class="layout-btn" data-layout="strip4"><span class="mini strip4"><i></i><i></i><i></i><i></i></span>Strip 4</button>
-            <button type="button" class="layout-btn" data-layout="grid6"><span class="mini grid6"><i></i><i></i><i></i><i></i><i></i><i></i></span>Grid 6</button>
-        </div></div>
-        <div class="opt-row"><span class="lbl">Frame</span><div class="opt-scroll" id="frames"></div></div>
-        <div class="opt-row"><span class="lbl">Kata</span><div class="opt-scroll" id="words"></div></div>
+        <div class="opt-grid">
+          <label>Layout<select id="layoutSel" aria-label="Layout">
+            <option value="besar">Postcard 1</option>
+            <option value="tumpuk">Postcard 2</option>
+            <option value="samping">2 Samping</option>
+            <option value="strip3">Strip 3</option>
+            <option value="mosaik">Mosaik 3</option>
+            <option value="grid4">Grid 4</option>
+            <option value="strip4">Strip 4</option>
+            <option value="grid6">Grid 6</option>
+          </select></label>
+          <label>Frame<select id="frameSel" aria-label="Frame"></select></label>
+          <label>Kata<select id="wordSel" aria-label="Kata"></select></label>
+        </div>
         <div class="slots" id="slots"></div>
         <button type="button" class="btn" id="nextBtn">Next</button>
         <div class="msg" id="msg"></div>
@@ -364,53 +370,35 @@ const LAYOUTS = {
   strip3:{count:3,w:800,h:2400}, mosaik:{count:3,w:1200,h:1800},
   grid4:{count:4,w:1200,h:1800}, strip4:{count:4,w:800,h:2800}, grid6:{count:6,w:1200,h:1800}
 };
-// 3 frame tiap layout: warna + gaya garis berbeda
-const FRAMES = {
-  besar:[
-    {name:"Taman Klasik", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:24},
-    {name:"Blush Romance", bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", radius:36},
-    {name:"Sage Minimal", bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"thin", radius:10}
-  ],
-  tumpuk:[
-    {name:"Klasik Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:22},
-    {name:"Krem Emas", bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", radius:18},
-    {name:"Marun Elegan", bg:["#5c1220","#360614"], accent:"#d9a0a8", soft:"#eec3c9", text:"#fbeef0", style:"dots", radius:26},
-    {name:"Navy Gold", bg:["#16294d","#0b1830"], accent:"#c9a24b", soft:"#e6c87a", text:"#f3e9cf", style:"double", radius:10},
-    {name:"Newspaper", bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", radius:4},
-    {name:"Putih Minimal", bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", radius:6}
-  ],
-  samping:[
-    {name:"Emerald", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"thin", radius:20},
-    {name:"Rose Gold", bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", radius:28},
-    {name:"Biru Malam", bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", radius:16}
-  ],
-  strip3:[
-    {name:"Klasik Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:18},
-    {name:"Blush Pink", bg:["#f7e1e3","#edb9c2"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", radius:24},
-    {name:"Krem Emas", bg:["#fbf4df","#eed9ae"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", radius:12}
-  ],
-  mosaik:[
-    {name:"Taman Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"dots", radius:22},
-    {name:"Champagne", bg:["#f3e5cf","#e2c491"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", radius:18},
-    {name:"Lavender", bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", radius:26}
-  ],
-  grid4:[
-    {name:"Polaroid", bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", radius:8},
-    {name:"Champagne", bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", radius:16},
-    {name:"Taman Hijau", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"dots", radius:20},
-    {name:"Ivory Grid", bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", radius:6}
-  ],
-  strip4:[
-    {name:"Emerald Gold", bg:["#0a5c42","#063f2e"], accent:"#c9a24b", soft:"#e6c87a", text:"#f7f1e3", style:"double", radius:14},
-    {name:"Putih Bersih", bg:["#ffffff","#eef2ee"], accent:"#0a5c42", soft:"#063f2e", text:"#17352a", style:"thin", radius:10},
-    {name:"Cokelat Hangat", bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", radius:18}
-  ],
-  grid6:[
-    {name:"Marun Bunga", bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"floral", radius:14, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
-    {name:"Emerald Bunga", bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
-    {name:"Ivory Bunga", bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"floral", radius:10, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"}
-  ]
-};
+// Tiap frame punya layout cocoknya sendiri; dropdown Frame hanya menampilkan yang cocok
+const FRAMES = [
+  {name:"Taman Klasik", layouts:["besar","samping","grid6"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:18, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Marun Bunga", layouts:["tumpuk","grid6","strip4"], bg:["#6d1420","#420a12"], accent:"#e6c87a", soft:"#f2c9a0", text:"#fff3e2", style:"dots", deco:"floral", radius:16, flower:"#e8a2a8", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Ivory Bunga", layouts:["mosaik","grid6"], bg:["#fffaf0","#f1e3c8"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"thin", deco:"floral", radius:12, flower:"#d98c9a", flower2:"#f6d7b8", leaf:"#7d9b6a"},
+  {name:"Navy Gold", layouts:["besar","tumpuk","grid4"], bg:["#16294d","#0b1830"], accent:"#c9a24b", soft:"#e6c87a", text:"#f3e9cf", style:"double", deco:"corner", radius:10},
+  {name:"Koran Vintage", layouts:["besar","tumpuk","strip3"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
+  {name:"Putih Minimal", layouts:["tumpuk","samping"], bg:["#ffffff","#f4f4f0"], accent:"#b9b3a4", soft:"#7a766a", text:"#2b2b28", style:"postcard", deco:"none", radius:6},
+  {name:"Ivory Postcard", layouts:["besar","grid4"], bg:["#fffaf0","#f3ead6"], accent:"#b98a2f", soft:"#8a6414", text:"#4a3a1a", style:"postcard", deco:"none", radius:6},
+  {name:"Blush Romance", layouts:["besar","grid4"], bg:["#f3d9d7","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:32, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Sage Arch", layouts:["besar","samping"], bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"arch", deco:"corner", radius:10},
+  {name:"Krem Emas", layouts:["tumpuk","strip4"], bg:["#fbf4df","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"thin", deco:"corner", radius:18},
+  {name:"Rose Gold", layouts:["samping","mosaik"], bg:["#f6e3dd","#e5b8ac"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"double", deco:"floral", radius:26, flower:"#fff3ee", flower2:"#d98c9a", leaf:"#8aa87a"},
+  {name:"Champagne", layouts:["tumpuk","mosaik","grid6"], bg:["#f3e5cf","#dfc08a"], accent:"#9c7422", soft:"#75550f", text:"#4f3a08", style:"double", deco:"corner", radius:16},
+  {name:"Lavender", layouts:["samping","mosaik"], bg:["#e4def2","#c3b6e2"], accent:"#6d5aa8", soft:"#534184", text:"#372a5e", style:"thin", deco:"floral", radius:24, flower:"#ffffff", flower2:"#b7a6e8", leaf:"#7d9b6a"},
+  {name:"Biru Malam", layouts:["samping","strip4"], bg:["#1d3557","#0f1f38"], accent:"#d9b36c", soft:"#ecd3a0", text:"#eef3fa", style:"dots", deco:"corner", radius:16},
+  {name:"Polaroid Putih", layouts:["grid4","mosaik"], bg:["#ffffff","#f3ecda"], accent:"#c9a24b", soft:"#8a6414", text:"#17352a", style:"thin", deco:"corner", radius:8},
+  {name:"Cokelat Hangat", layouts:["strip3","grid4"], bg:["#6b4226","#40260f"], accent:"#e0b27a", soft:"#f0d0a4", text:"#fbf0df", style:"dots", deco:"floral", radius:18, flower:"#f2c4a0", flower2:"#fff1d6", leaf:"#8aa87a"},
+  {name:"Film Hitam", layouts:["strip3","strip4"], bg:["#232323","#0d0d0d"], accent:"#f2d492", soft:"#d8c9a3", text:"#fff6e0", style:"film", deco:"none", radius:6},
+  {name:"Film Krem", layouts:["strip4","grid4"], bg:["#f6ecd8","#e7d3ac"], accent:"#4a3a1a", soft:"#6b5320", text:"#33270e", style:"film", deco:"none", radius:6},
+  {name:"Strip Blush", layouts:["strip3"], bg:["#f7dfe0","#eab0b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"dots", deco:"floral", radius:28, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Strip Emerald", layouts:["strip3","strip4"], bg:["#0a5c42","#043326"], accent:"#e6c87a", soft:"#f2d492", text:"#f7f1e3", style:"double", deco:"floral", radius:14, flower:"#f2c4ce", flower2:"#fff1d6", leaf:"#8fb573"},
+  {name:"Tiket Krem", layouts:["tumpuk","strip3"], bg:["#fdf6e3","#f0dfba"], accent:"#b98a2f", soft:"#8a6414", text:"#5c430c", style:"ticket", deco:"none", radius:10},
+  {name:"Tiket Pink", layouts:["strip4","samping"], bg:["#fdeef0","#f3cdd4"], accent:"#b76e79", soft:"#96525d", text:"#5e2f36", style:"ticket", deco:"none", radius:10},
+  {name:"Renda Krem", layouts:["mosaik","besar"], bg:["#fffaf0","#f1e3c8"], accent:"#c9a24b", soft:"#8a6414", text:"#4a3a1a", style:"lace", deco:"floral", radius:20, flower:"#e8a2a8", flower2:"#fff1d6", leaf:"#7d9b6a"},
+  {name:"Arch Blush", layouts:["samping","mosaik"], bg:["#f6e3dd","#e8b4b8"], accent:"#a85d68", soft:"#8c4a56", text:"#5c2e35", style:"arch", deco:"floral", radius:24, flower:"#fff0f2", flower2:"#e58ca0", leaf:"#7d9b6a"},
+  {name:"Koran Grid", layouts:["grid6","grid4"], bg:["#f7f2e4","#efe6d0"], accent:"#222222", soft:"#444444", text:"#161616", style:"newspaper", deco:"none", radius:4},
+  {name:"Sage Grid", layouts:["grid6","grid4"], bg:["#dfe8dc","#b9cbb4"], accent:"#5f7a5a", soft:"#47603f", text:"#2f4530", style:"thin", deco:"corner", radius:10}
+];
 // Variasi kata-kata di dalam frame, simple saja
 const WORDS = [
   {name:"Klasik", eyebrow:"T H E   W E D D I N G   O F", title:"Farid & Wita", footer:"12 . 06 . 2027"},
@@ -420,7 +408,7 @@ const WORDS = [
 ];
 const PESAN_CEPAT = ["Selamat ya!", "Bahagia selalu", "Sakinah, mawaddah, warahmah", "Langgeng terus ya"];
 const photoCount = () => LAYOUTS[layout].count;
-const theme = () => Object.assign({flower:"#e8a2a8",flower2:"#f6d7b8",leaf:"#7d9b6a"}, FRAMES[layout][frameIndex]);
+const theme = () => Object.assign({flower:"#e8a2a8",flower2:"#f6d7b8",leaf:"#7d9b6a"}, FRAMES[frameIndex]);
 const images = [null,null,null,null,null,null];
 
 function slotsFor(key){
@@ -525,20 +513,60 @@ function draw(){
     ctx.lineWidth = 3; roundRect(ctx, 34, 34, W-68, H-68, 10); ctx.stroke();
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(60, 92); ctx.lineTo(W-60, 92); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(60, 238); ctx.lineTo(W-60, 238); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(60, W<1000?198:238); ctx.lineTo(W-60, W<1000?198:238); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(60, H-430); ctx.lineTo(W-60, H-430); ctx.stroke();
+  } else if (t.style === "arch") {
+    // Lengkung arch di bagian atas
+    ctx.lineWidth = 4; ctx.beginPath();
+    ctx.moveTo(48, H-48); ctx.lineTo(48, 300); ctx.quadraticCurveTo(48, 48, W/2, 48);
+    ctx.quadraticCurveTo(W-48, 48, W-48, 300); ctx.lineTo(W-48, H-48); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(68, H-68); ctx.lineTo(68, 310); ctx.quadraticCurveTo(68, 68, W/2, 68);
+    ctx.quadraticCurveTo(W-68, 68, W-68, 310); ctx.lineTo(W-68, H-68); ctx.closePath(); ctx.stroke();
+  } else if (t.style === "film") {
+    // Lubang film di kiri-kanan
+    ctx.fillStyle = t.accent;
+    for (let y = 70; y < H-60; y += 92) {
+      roundRect(ctx, 18, y, 26, 44, 7); ctx.fill();
+      roundRect(ctx, W-44, y, 26, 44, 7); ctx.fill();
+    }
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(56, 40); ctx.lineTo(56, H-40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W-56, 40); ctx.lineTo(W-56, H-40); ctx.stroke();
+  } else if (t.style === "ticket") {
+    // Tiket: garis putus-putus + coakan samping
+    ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+    roundRect(ctx, 42, 42, W-84, H-84, 24); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = t.bg[1];
+    [0, W].forEach(cx => { ctx.beginPath(); ctx.arc(cx, H/2, 34, 0, Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
+    [0, W].forEach(cx => { ctx.beginPath(); ctx.arc(cx, H/2, 34, 0, Math.PI*2); ctx.stroke(); });
+  } else if (t.style === "lace") {
+    // Renda: lingkaran kecil mengelilingi bingkai
+    ctx.fillStyle = t.accent;
+    for (let x = 70; x <= W-70; x += 46) {
+      ctx.beginPath(); ctx.arc(x, 46, 9, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, H-46, 9, 0, Math.PI*2); ctx.fill();
+    }
+    for (let y = 92; y <= H-92; y += 46) {
+      ctx.beginPath(); ctx.arc(46, y, 9, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W-46, y, 9, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
+    roundRect(ctx, 66, 66, W-132, H-132, 26); ctx.stroke();
   } else {
     ctx.lineWidth = 3; roundRect(ctx, 44, 44, W-88, H-88, 30); ctx.stroke();
   }
-  // Hiasan sudut (frame bersih tanpa hiasan)
-  if (t.style !== "postcard" && t.style !== "newspaper") {
+  // Titik sudut hanya untuk frame bergaya corner
+  if (t.deco === "corner") {
     ctx.fillStyle = t.accent;
     [[70,70],[W-70,70],[70,H-70],[W-70,H-70]].forEach(([cx,cy]) => {
       ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI*2); ctx.fill();
     });
   }
 
-  if(t.style!=="newspaper"&&t.style!=="postcard"){
+  if(t.deco==="floral"){
     floralCluster(58,92,W<1000?.72:.95,t,false);
     floralCluster(W-58,92,W<1000?.72:.95,t,true);
     floralCluster(58,H-92,W<1000?.72:.95,t,false);
@@ -553,7 +581,7 @@ function draw(){
     ctx.fillText("EDISI BAHAGIA  •  12 . 06 . 2027", W/2, 80, W-160);
     ctx.fillStyle = t.text;
     ctx.font = "700 "+(W<1000?58:76)+"px Georgia, serif";
-    ctx.fillText("Farid & Wita", W/2, 190, W-160);
+    ctx.fillText("Farid & Wita", W/2, W<1000?168:190, W-160);
   } else {
     ctx.fillStyle = t.soft;
     ctx.font = "600 30px Georgia, serif";
@@ -602,39 +630,34 @@ function draw(){
   ctx.fillText(kata.footer,W/2,H-58,W-180);ctx.globalAlpha=1;
 }
 
+const framesForLayout = key => FRAMES.map((f,i)=>({f,i})).filter(({f}) => f.layouts.includes(key));
+function ensureFrameForLayout(){
+  const cocok = framesForLayout(layout);
+  if (!cocok.some(({i}) => i === frameIndex)) frameIndex = cocok[0].i;
+}
 function renderFrames(){
-  const box = $("frames");
-  box.innerHTML = "";
-  FRAMES[layout].forEach((f, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "frame-btn" + (i === frameIndex ? " active" : "");
-    btn.innerHTML = '<span class="sw" style="background:linear-gradient(135deg,' +
-      f.bg[0] + "," + f.bg[1] + ')"></span>' + f.name;
-    btn.addEventListener("click", () => {
-      frameIndex = i;
-      renderFrames();
-      draw();
-    });
-    box.appendChild(btn);
+  ensureFrameForLayout();
+  const sel = $("frameSel");
+  sel.innerHTML = "";
+  framesForLayout(layout).forEach(({f, i}) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = f.name;
+    sel.appendChild(opt);
   });
+  sel.value = frameIndex;
 }
 
 function renderWords(){
-  const box = $("words");
-  box.innerHTML = "";
+  const sel = $("wordSel");
+  sel.innerHTML = "";
   WORDS.forEach((w, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "frame-btn" + (i === wordIndex ? " active" : "");
-    btn.textContent = w.name;
-    btn.addEventListener("click", () => {
-      wordIndex = i;
-      renderWords();
-      draw();
-    });
-    box.appendChild(btn);
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = w.name;
+    sel.appendChild(opt);
   });
+  sel.value = wordIndex;
 }
 
 function renderPesanCepat(){
@@ -709,15 +732,19 @@ function openPicker(i, fromCamera){
   input.click();
 }
 
-document.querySelectorAll(".layout-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    layout = btn.dataset.layout;
-    frameIndex = Math.min(frameIndex, FRAMES[layout].length - 1);
-    document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b === btn));
-    renderFrames();
-    renderSlots();
-    draw();
-  });
+$("layoutSel").addEventListener("change", e => {
+  layout = e.target.value;
+  renderFrames();
+  renderSlots();
+  draw();
+});
+$("frameSel").addEventListener("change", e => {
+  frameIndex = Number(e.target.value);
+  draw();
+});
+$("wordSel").addEventListener("change", e => {
+  wordIndex = Number(e.target.value);
+  draw();
 });
 $("nama").addEventListener("input", draw);
 $("pesan").addEventListener("input", draw);
