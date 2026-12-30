@@ -200,6 +200,10 @@
   #step2{display:none}
   #step2.open{display:block}
   #step1.hide{display:none}
+  #preview{touch-action:pan-y}
+  #preview.editable{touch-action:none;cursor:grab}
+  #preview.editable:active{cursor:grabbing}
+  .photo-hint{margin-top:6px;text-align:center;font-size:11px;font-weight:600;color:#8a6414}
   .opt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px;margin-top:8px;width:100%}
   .stepper{min-width:0}
   .stepper .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8a6414;margin-bottom:4px}
@@ -227,6 +231,7 @@
     <div class="card">
       <canvas id="preview" width="1200" height="1800"></canvas>
       <div id="step1">
+        <div class="photo-hint" id="photoHint" hidden>Geser atau cubit foto untuk atur posisi &bull; ketuk 2x untuk reset</div>
         <div class="opt-grid">
           <div class="stepper"><span class="lbl">Layout</span><div class="ctl">
             <button type="button" class="arr" id="layoutPrev" aria-label="Layout sebelumnya">‹</button>
@@ -342,7 +347,9 @@ async function apiPost(action, data){
 }
 
 /* ---------- Tab ---------- */
+let currentPage = "foto";
 function showPage(page){
+  currentPage = page;
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === page));
   if (page === "galeri") loadGallery();
@@ -350,6 +357,29 @@ function showPage(page){
 }
 document.querySelectorAll("nav.tabs button").forEach(btn => {
   btn.addEventListener("click", () => showPage(btn.dataset.page));
+});
+
+/* ---------- Tombol back HP: kembali selangkah, jangan langsung keluar ---------- */
+function backStep(){
+  if ($("pickSheet").classList.contains("open")) { closePick(); return true; }
+  if ($("light").classList.contains("open")) { $("light").classList.remove("open"); return true; }
+  if ($("show").classList.contains("open")) { exitShow(); return true; }
+  if ($("step2").classList.contains("open")) {
+    $("step2").classList.remove("open");
+    $("step1").classList.remove("hide");
+    if (currentPage !== "foto") showPage("foto");
+    return true;
+  }
+  if (currentPage !== "foto") { showPage("foto"); return true; }
+  return false;
+}
+// Satu entri riwayat sebagai penahan: back pertama ditangani backStep().
+// Kalau masih ada langkah sebelumnya, penahan dipasang lagi; kalau sudah
+// di awal (Foto langkah pertama), back diteruskan keluar seperti biasa.
+history.pushState({ photobooth:true }, "", location.href);
+window.addEventListener("popstate", () => {
+  if (backStep()) history.pushState({ photobooth:true }, "", location.href);
+  else history.back();
 });
 
 /* ---------- Kode tamu (?k=) ---------- */
@@ -508,6 +538,19 @@ const PESAN_CEPAT = ["Selamat ya!", "Bahagia selalu", "Sakinah, mawaddah, warahm
 const photoCount = () => LAYOUTS[layout].count;
 const theme = () => Object.assign({flower:"#e8a2a8",flower2:"#f6d7b8",leaf:"#7d9b6a"}, FRAMES[frameIndex]);
 const images = [null,null,null,null,null,null];
+// Posisi/zoom tiap foto: scale relatif terhadap ukuran cover, x/y geser (px canvas)
+const photoView = Array.from({length:6}, () => ({scale:1, x:0, y:0}));
+function resetPhotoView(i){ photoView[i] = {scale:1, x:0, y:0}; }
+function clampPhotoView(i, s){
+  const img = images[i], v = photoView[i];
+  if (!img || !s) return;
+  v.scale = Math.min(4, Math.max(.5, v.scale));
+  const base = Math.max(s.w / img.width, s.h / img.height) * v.scale;
+  const maxX = Math.abs(img.width * base - s.w) / 2;
+  const maxY = Math.abs(img.height * base - s.h) / 2;
+  v.x = Math.min(maxX, Math.max(-maxX, v.x));
+  v.y = Math.min(maxY, Math.max(-maxY, v.y));
+}
 
 function slotsFor(key){
   const L=LAYOUTS[key], strip=L.w<1000;
@@ -532,10 +575,12 @@ function roundRect(c, x, y, w, h, r){
   c.closePath();
 }
 
-function drawCover(img, s){
-  const scale = Math.max(s.w / img.width, s.h / img.height);
+function drawCover(img, s, i){
+  clampPhotoView(i, s);
+  const v = photoView[i];
+  const scale = Math.max(s.w / img.width, s.h / img.height) * v.scale;
   const dw = img.width * scale, dh = img.height * scale;
-  ctx.drawImage(img, s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2, dw, dh);
+  ctx.drawImage(img, s.x + (s.w - dw) / 2 + v.x, s.y + (s.h - dh) / 2 + v.y, dw, dh);
 }
 
 function wrapText(text, maxWidth, maxLines){
@@ -582,10 +627,15 @@ function floralCluster(cx,cy,scale,t,flip){
   ctx.fillStyle=t.accent;
   [[118,0],[142,34],[96,-52]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(cx+dx*f*scale,cy+dy*scale,6*scale,0,Math.PI*2);ctx.fill();});
 }
-function goldFlourish(cx,cy,w,t){
-  ctx.strokeStyle=t.accent;ctx.lineWidth=3;ctx.beginPath();
-  ctx.moveTo(cx-w/2,cy);ctx.quadraticCurveTo(cx-w/4,cy-18,cx,cy);ctx.quadraticCurveTo(cx+w/4,cy+18,cx+w/2,cy);ctx.stroke();
-  ctx.fillStyle=t.accent;ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);ctx.fillRect(-8,-8,16,16);ctx.restore();
+// Ornamen kepala mengikuti motif khas frame itu sendiri (vine, laurel,
+// diamonds, hairline, sprocket, perforation, dst), bukan satu garis
+// melengkung yang sama di banyak frame.
+function drawHeadOrnament(t,cx,cy,w){
+  const motif = (NAME_ART[t.name] || {}).motif || "hairline";
+  ctx.save();
+  ctx.translate(cx,cy); ctx.scale(1,.55); ctx.translate(-cx,-cy);
+  drawNameMotif(t,motif,cx,cy,w);
+  ctx.restore();
 }
 
 function draw(){
@@ -697,13 +747,7 @@ function draw(){
     ctx.fillStyle = t.text;
     ctx.font = displayFont(t, W<1000?66:80);
     ctx.fillText(displayText(t,t.title), W/2, W<1000?174:214, W-200);
-    ctx.strokeStyle = t.accent; ctx.lineWidth = 2;
-    if (["minimal","film","tiket","modern"].includes(t.font)) {
-      const ly = W<1000?198:238, lw = W<1000?220:300;
-      ctx.beginPath(); ctx.moveTo(W/2-lw/2, ly); ctx.lineTo(W/2+lw/2, ly); ctx.stroke();
-    } else {
-      goldFlourish(W/2, W<1000?198:238, W<1000?260:340, t);
-    }
+    drawHeadOrnament(t, W/2, W<1000?196:236, W<1000?300:380);
   }
 
   // Foto
@@ -712,7 +756,7 @@ function draw(){
     roundRect(ctx, s.x, s.y, s.w, s.h, t.radius);
     ctx.clip();
     if (images[i]) {
-      drawCover(images[i], s);
+      drawCover(images[i], s, i);
     } else {
       ctx.fillStyle = "rgba(128,128,128,.18)";
       ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -812,6 +856,9 @@ function renderPesanCepat(){
 
 /* ---------- Pilih foto ---------- */
 function renderSlots(){
+  const adaFoto = images.slice(0, photoCount()).some(Boolean);
+  canvas.classList.toggle("editable", adaFoto);
+  $("photoHint").hidden = !adaFoto;
   const box = $("slots");
   box.innerHTML = "";
   for (let i = 0; i < photoCount(); i++) {
@@ -857,6 +904,7 @@ function openPicker(i, fromCamera){
         });
       }
       images[i] = bmp;
+      resetPhotoView(i);
       renderSlots();
       draw();
     } catch (e) {
@@ -865,6 +913,86 @@ function openPicker(i, fromCamera){
   });
   input.click();
 }
+
+/* ---------- Geser & cubit foto langsung di preview ---------- */
+const pointers = new Map();
+let gesture = null, drawQueued = false;
+function scheduleDraw(){
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; draw(); });
+}
+function canvasPoint(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:(e.clientX-r.left)*canvas.width/r.width, y:(e.clientY-r.top)*canvas.height/r.height };
+}
+function slotAt(p){
+  return slotsFor(layout).findIndex(s => p.x>=s.x && p.x<=s.x+s.w && p.y>=s.y && p.y<=s.y+s.h);
+}
+canvas.addEventListener("pointerdown", e => {
+  const p = canvasPoint(e), i = slotAt(p);
+  if (i < 0 || !images[i]) return;
+  if (gesture && gesture.index !== i) return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 1) {
+    gesture = { index:i, last:p };
+  } else if (pointers.size === 2) {
+    const pts = [...pointers.values()], v = photoView[i];
+    gesture = { index:i,
+      startDist: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y),
+      startScale: v.scale, startX: v.x, startY: v.y,
+      startCenter: { x:(pts[0].x+pts[1].x)/2, y:(pts[0].y+pts[1].y)/2 } };
+  }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId) || !gesture) return;
+  e.preventDefault();
+  const p = canvasPoint(e);
+  pointers.set(e.pointerId, p);
+  const v = photoView[gesture.index];
+  if (pointers.size === 1) {
+    v.x += p.x - gesture.last.x;
+    v.y += p.y - gesture.last.y;
+    gesture.last = p;
+  } else if (pointers.size === 2 && gesture.startDist > 0) {
+    const pts = [...pointers.values()];
+    const dist = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    const center = { x:(pts[0].x+pts[1].x)/2, y:(pts[0].y+pts[1].y)/2 };
+    v.scale = Math.min(4, Math.max(.5, gesture.startScale * dist / gesture.startDist));
+    v.x = gesture.startX + (center.x - gesture.startCenter.x);
+    v.y = gesture.startY + (center.y - gesture.startCenter.y);
+  }
+  clampPhotoView(gesture.index, slotsFor(layout)[gesture.index]);
+  scheduleDraw();
+});
+function endPointer(e){
+  if (!pointers.delete(e.pointerId)) return;
+  if (pointers.size === 1 && gesture) gesture = { index:gesture.index, last:[...pointers.values()][0] };
+  else if (!pointers.size) gesture = null;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", e => {
+  const p = canvasPoint(e), i = slotAt(p);
+  if (i < 0 || !images[i]) return;
+  e.preventDefault();
+  const s = slotsFor(layout)[i], v = photoView[i];
+  const old = v.scale;
+  v.scale = Math.min(4, Math.max(.5, old * Math.exp(-e.deltaY * .0015)));
+  const k = v.scale / old, cx = s.x + s.w/2, cy = s.y + s.h/2;
+  v.x = (p.x-cx) - ((p.x-cx) - v.x) * k;
+  v.y = (p.y-cy) - ((p.y-cy) - v.y) * k;
+  clampPhotoView(i, s);
+  scheduleDraw();
+}, { passive:false });
+canvas.addEventListener("dblclick", e => {
+  const i = slotAt(canvasPoint(e));
+  if (i < 0 || !images[i]) return;
+  resetPhotoView(i);
+  draw();
+});
 
 $("layoutPrev").addEventListener("click", () => cycleLayout(-1));
 $("layoutNext").addEventListener("click", () => cycleLayout(1));
@@ -923,7 +1051,7 @@ $("kirim").addEventListener("click", async () => {
     if (!r || !r.success) throw new Error((r && r.message) || "Gagal terkirim.");
     showMsg("Foto terkirim. Terima kasih!", true);
     $("pesan").value = "";
-    for (let i = 0; i < images.length; i++) images[i] = null;
+    for (let i = 0; i < images.length; i++) { images[i] = null; resetPhotoView(i); }
     renderSlots();
     draw();
     $("step2").classList.remove("open");
