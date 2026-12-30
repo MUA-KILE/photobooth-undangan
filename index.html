@@ -397,9 +397,21 @@ apiGet("api=undangan_data")
   .catch(() => {});
 
 /* ---------- Tab ---------- */
+// Tab terakhir disimpan selama sesi ini, jadi refresh di Galeri tetap
+// membuka Galeri. Scan QR / kunjungan baru tetap mulai dari Foto.
+const PAGE_KEY = "pb_last_page";
+const PAGES = ["foto", "galeri", "slideshow"];
 let currentPage = "foto";
+function savedPage(){
+  try {
+    const page = sessionStorage.getItem(PAGE_KEY);
+    return PAGES.includes(page) ? page : "foto";
+  } catch (e) { return "foto"; }
+}
 function showPage(page){
+  if (!PAGES.includes(page)) page = "foto";
   currentPage = page;
+  try { sessionStorage.setItem(PAGE_KEY, page); } catch (e) {}
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === page));
   if (page === "galeri") loadGallery();
@@ -408,6 +420,7 @@ function showPage(page){
 document.querySelectorAll("nav.tabs button").forEach(btn => {
   btn.addEventListener("click", () => showPage(btn.dataset.page));
 });
+showPage(savedPage());
 
 /* ---------- Tombol back HP: kembali selangkah, jangan langsung keluar ---------- */
 function backStep(){
