@@ -175,6 +175,30 @@
     .grid{grid-template-columns:repeat(3,1fr)}
     #foto .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
   }
+
+  /* Menu Foto satu layar */
+  header{padding:4px 0 8px} header h1{font-size:28px} header .title{margin-top:2px;font-size:12px}
+  .wrap{padding:10px 12px 84px}
+  #foto .card{padding:10px}
+  #foto h2{display:none}
+  #preview{max-height:42dvh;margin-top:0}
+  .opt-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .opt-row .lbl{flex:0 0 52px;font-size:12px;font-weight:700;color:var(--emerald)}
+  .opt-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .opt-scroll::-webkit-scrollbar{display:none}
+  .opt-scroll .layout-btn{flex:0 0 auto;padding:5px 8px;font-size:11px;border-radius:10px}
+  .opt-scroll .layout-btn .mini{height:22px;margin:0 4px 3px}
+  .opt-scroll .frame-btn{flex:0 0 auto;padding:5px 8px;font-size:11px;border-radius:10px}
+  .opt-scroll .frame-btn .sw{height:14px;margin:0 2px 3px}
+  .slots{display:flex;gap:6px;margin-top:8px}
+  .slot-btn{flex:1;padding:9px 4px;font-size:12px;border-radius:10px}
+  #nextBtn{margin-top:10px;padding:13px}
+  #step2{display:none}
+  #step2.open{display:block}
+  #step1.hide{display:none}
+  .btn-row{display:flex;gap:8px}
+  .btn-row .btn{flex:1}
+  @media (min-width:900px){ #preview{max-height:62dvh} }
 </style>
 </head>
 <body>
@@ -189,11 +213,9 @@
   <!-- FOTO -->
   <section class="page active" id="foto">
     <div class="card">
-      <div class="cols">
-        <div>
-          <h2>Pilih Foto</h2>
-          <label>Layout</label>
-          <div class="layouts" id="layouts">
+      <canvas id="preview" width="1200" height="1800"></canvas>
+      <div id="step1">
+        <div class="opt-row"><span class="lbl">Layout</span><div class="opt-scroll" id="layouts">
             <button type="button" class="layout-btn active" data-layout="besar"><span class="mini besar"><i></i></span>Postcard 1</button>
             <button type="button" class="layout-btn" data-layout="tumpuk"><span class="mini tumpuk"><i></i><i></i></span>Postcard 2</button>
             <button type="button" class="layout-btn" data-layout="samping"><span class="mini samping"><i></i><i></i></span>2 Samping</button>
@@ -202,23 +224,24 @@
             <button type="button" class="layout-btn" data-layout="grid4"><span class="mini grid4"><i></i><i></i><i></i><i></i></span>Grid 4</button>
             <button type="button" class="layout-btn" data-layout="strip4"><span class="mini strip4"><i></i><i></i><i></i><i></i></span>Strip 4</button>
             <button type="button" class="layout-btn" data-layout="grid6"><span class="mini grid6"><i></i><i></i><i></i><i></i><i></i><i></i></span>Grid 6</button>
-          </div>
-          <label>Frame</label>
-          <div class="frames" id="frames"></div>
-          <label>Kata-kata</label>
-          <div class="frames" id="words"></div>
-          <div class="slots" id="slots"></div>
-          <label for="nama">Nama</label>
-          <input type="text" id="nama" maxlength="80" placeholder="Nama kamu" autocomplete="name">
-          <label for="pesan">Pesan</label>
-          <textarea id="pesan" maxlength="200" placeholder="Tulis pesan singkat"></textarea>
-          <div class="chips" id="pesanChips"></div>
+        </div></div>
+        <div class="opt-row"><span class="lbl">Frame</span><div class="opt-scroll" id="frames"></div></div>
+        <div class="opt-row"><span class="lbl">Kata</span><div class="opt-scroll" id="words"></div></div>
+        <div class="slots" id="slots"></div>
+        <button type="button" class="btn" id="nextBtn">Next</button>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div id="step2">
+        <label for="nama">Nama</label>
+        <input type="text" id="nama" maxlength="80" placeholder="Nama kamu" autocomplete="name">
+        <label for="pesan">Pesan</label>
+        <textarea id="pesan" maxlength="200" placeholder="Tulis pesan singkat"></textarea>
+        <div class="chips" id="pesanChips"></div>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="backBtn">Kembali</button>
           <button type="button" class="btn" id="kirim">Kirim Foto</button>
-          <div class="msg" id="msg"></div>
         </div>
-        <div>
-          <canvas id="preview" width="1200" height="1500"></canvas>
-        </div>
+        <div class="msg" id="msg2"></div>
       </div>
     </div>
   </section>
@@ -689,6 +712,7 @@ function openPicker(i, fromCamera){
 document.querySelectorAll(".layout-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     layout = btn.dataset.layout;
+    frameIndex = Math.min(frameIndex, FRAMES[layout].length - 1);
     document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b === btn));
     renderFrames();
     renderSlots();
@@ -699,10 +723,25 @@ $("nama").addEventListener("input", draw);
 $("pesan").addEventListener("input", draw);
 
 function showMsg(text, ok){
-  const m = $("msg");
+  const m = $("step2").classList.contains("open") ? $("msg2") : $("msg");
   m.textContent = text;
   m.className = "msg " + (ok ? "ok" : "err");
 }
+
+/* ---------- Langkah Next: nama + pesan ---------- */
+$("nextBtn").addEventListener("click", () => {
+  for (let i = 0; i < photoCount(); i++) {
+    if (!images[i]) { showMsg("Foto " + (i+1) + " belum dipilih.", false); return; }
+  }
+  $("msg").className = "msg";
+  $("step1").classList.add("hide");
+  $("step2").classList.add("open");
+  if (!$("nama").readOnly) $("nama").focus();
+});
+$("backBtn").addEventListener("click", () => {
+  $("step2").classList.remove("open");
+  $("step1").classList.remove("hide");
+});
 
 /* ---------- Kirim ---------- */
 $("kirim").addEventListener("click", async () => {
@@ -733,9 +772,12 @@ $("kirim").addEventListener("click", async () => {
     if (!r || !r.success) throw new Error((r && r.message) || "Gagal terkirim.");
     showMsg("Foto terkirim. Terima kasih!", true);
     $("pesan").value = "";
-    for (let i = 0; i < 4; i++) images[i] = null;
+    for (let i = 0; i < images.length; i++) images[i] = null;
     renderSlots();
     draw();
+    $("step2").classList.remove("open");
+    $("step1").classList.remove("hide");
+    showMsg("Foto terkirim. Terima kasih!", true);
   } catch (e) {
     showMsg(e.message || "Gagal terkirim. Coba lagi.", false);
   } finally {
