@@ -185,6 +185,38 @@
   #show .bar #next{grid-column:2;grid-row:2}
   #show .bar #hide{grid-column:3;grid-row:2}
   #show .bar #exit{grid-column:4;grid-row:2}
+  /* Tombol musik slideshow: disc vinyl berputar saat lagu bunyi,
+     sama seperti di undangan digital. */
+  #showMusicBtn{
+    position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:2;
+    width:54px;height:54px;border-radius:50%;border:none;background:none;padding:0;
+    cursor:pointer;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));
+  }
+  #showMusicBtn[hidden]{display:none}
+  #showMusicBtn .disc{
+    position:absolute;inset:0;border-radius:50%;border:1px solid rgba(201,162,75,.8);
+    background:
+      radial-gradient(circle at 50% 50%, #f3e5c3 0 4px, var(--gold) 4px 11px, rgba(201,162,75,0) 11px),
+      repeating-radial-gradient(circle at 50% 50%, #10231b 0 2px, #1d3a2d 2px 4px);
+    animation:showSpin 4s linear infinite;animation-play-state:paused;
+  }
+  #showMusicBtn .disc::before{
+    content:"♪";position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;color:var(--emerald);font-size:.95rem;
+  }
+  #showMusicBtn .disc::after{
+    content:"";position:absolute;inset:5px;border-radius:50%;
+    background:conic-gradient(from 210deg,transparent 0deg,rgba(255,255,255,.28) 28deg,transparent 62deg,transparent 180deg,rgba(255,255,255,.16) 208deg,transparent 242deg);
+  }
+  #showMusicBtn.playing .disc{animation-play-state:running}
+  #showMusicBtn .badge{
+    position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;
+    background:linear-gradient(135deg,#d9b45f,var(--gold));color:var(--emerald);
+    border:1.5px solid var(--cream);display:flex;align-items:center;justify-content:center;
+    font-size:.58rem;line-height:1;z-index:2;
+  }
+  #showMusicBtn:active{transform:scale(.94)}
+  @keyframes showSpin{to{transform:rotate(360deg)}}
   /* Lightbox */
   #light{
     position:fixed;inset:0;z-index:40;display:none;background:rgba(4,41,29,.94);
@@ -333,6 +365,7 @@
 <div id="light"><img alt="Foto"></div>
 
 <div id="show">
+  <button id="showMusicBtn" type="button" hidden title="Putar / jeda musik" aria-label="Putar atau jeda musik" aria-pressed="false"><span class="disc"></span><span class="badge" id="showMusicBadge">▶</span></button>
   <div class="stage"><img id="showImg" alt="Foto"></div>
   <div class="caption">
     <div class="nama" id="showNama"></div>
@@ -388,19 +421,231 @@ function renderCoupleHeader(){
   $("coupleDate").textContent = coupleDateSpaced();
   document.title = "Photobooth " + COUPLE.left + " & " + COUPLE.right;
 }
-apiGet("api=undangan_data")
-  .then(r => {
-    const d = r && r.data;
-    if (!d) return;
-    const g = d.groom && (d.groom.shortName || d.groom.name);
-    const b = d.bride && (d.bride.shortName || d.bride.name);
-    if (g) COUPLE.left = String(g).trim();
-    if (b) COUPLE.right = String(b).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(String(d.weddingDateISO || ""))) COUPLE.iso = String(d.weddingDateISO).slice(0, 10);
-    renderCoupleHeader();
-    draw();
-  })
-  .catch(() => {});
+/* ---------- Musik slideshow: lagu sendiri, terpisah dari undangan ----------
+   Sumbernya baris musik_slideshow + musik_slideshow_mulai_detik di
+   spreadsheet (field slideshowMusic / slideshowMusicStart dari API
+   undangan_data). Bila kosong, slideshow tanpa lagu — tidak memakai
+   lagu undangan. Lagu otomatis putar saat slideshow dimulai, disc
+   di pojok kanan atas untuk play/pause, dan berhenti begitu
+   slideshow keluar. */
+const SHOW_MUSIC = { src:"", start:0, loaded:false };
+let showAudio = null, showMusicCandidates = [], showMusicIdx = 0, showMusicSrc = "";
+let showMusicWant = false, showMusicFailed = false;
+let showMusicSeekPending = false, showMusicStopped = true;
+function showMusicDriveId(u){
+  const m = String(u || "").match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)|drive\.usercontent\.google\.com\/download\?(?:[^#]*&)?id=)([\w-]{10,})/i);
+  return m ? m[1] : "";
+}
+function buildShowMusicCandidates(){
+  if (!SHOW_MUSIC.src) return [];
+  const id = showMusicDriveId(SHOW_MUSIC.src);
+  if (id) return [
+    "https://drive.usercontent.google.com/download?id=" + id + "&export=download",
+    "https://drive.google.com/uc?export=open&id=" + id,
+    "https://docs.google.com/uc?export=download&id=" + id
+  ];
+  return [SHOW_MUSIC.src];
+}
+function showMusicStartSec(){
+  const v = SHOW_MUSIC.start;
+  if (typeof v === "number") return isFinite(v) && v > 0 ? v : 0;
+  const text = String(v == null ? "" : v).trim().replace(",", ".");
+  const m = text.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/);
+  const sec = m ? (+m[1]) * 60 + parseFloat(m[2]) : parseFloat(text);
+  return isFinite(sec) && sec > 0 ? sec : 0;
+}
+function updateShowMusicUI(){
+  const btn = $("showMusicBtn");
+  const playing = !!(showAudio && !showAudio.paused && !showAudio.ended);
+  btn.hidden = !SHOW_MUSIC.src;
+  btn.classList.toggle("playing", playing);
+  btn.setAttribute("aria-pressed", playing ? "true" : "false");
+  $("showMusicBadge").textContent = playing ? "❚❚" : "▶";
+}
+/* Seek ke detik mulai hanya setelah audio benar-benar playing;
+   seek sebelum play membuat sebagian browser membatalkan autoplay. */
+function seekShowMusicAfterPlaying(a){
+  if (!showMusicSeekPending) return;
+  showMusicSeekPending = false;
+  const start = showMusicStartSec();
+  const atEnd = isFinite(a.duration) && a.duration > 0 && a.currentTime >= a.duration - 0.25;
+  if (start > 0 && (a.currentTime < start - 0.25 || atEnd) &&
+      !(isFinite(a.duration) && a.duration > 0 && start >= a.duration)) {
+    try { a.currentTime = start; } catch (e) { /* tetap bunyi dari awal */ }
+  }
+}
+function ensureShowAudio(){
+  if (showAudio) return showAudio;
+  const a = new Audio();
+  showAudio = a;
+  a.loop = false; a.volume = 0.55; a.preload = "auto";
+  a.addEventListener("play", updateShowMusicUI);
+  a.addEventListener("pause", updateShowMusicUI);
+  a.addEventListener("playing", () => { updateShowMusicUI(); seekShowMusicAfterPlaying(a); });
+  a.addEventListener("ended", () => {
+    if (showAudio !== a) return;
+    if (showMusicWant) {           // loop selama slideshow berjalan
+      showMusicSeekPending = showMusicStartSec() > 0;
+      playShowMusic();
+    } else {
+      showMusicStopped = true;
+      updateShowMusicUI();
+    }
+  });
+  a.addEventListener("error", () => {
+    if (showAudio !== a || !showMusicSrc) return;
+    if (showMusicWant) nextShowMusicCandidate(); else updateShowMusicUI();
+  }, true);
+  return a;
+}
+function setShowMusicSource(url, force){
+  const a = ensureShowAudio();
+  const resolved = new URL(url, location.href).href;
+  if (force || a.src !== resolved) {
+    showMusicSrc = url;
+    if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
+    a.src = url;
+    a.load();
+  } else {
+    showMusicSrc = url;
+  }
+}
+function syncShowMusicSource(create, force){
+  const candidates = buildShowMusicCandidates();
+  const changed = candidates.join("|") !== showMusicCandidates.join("|");
+  showMusicCandidates = candidates;
+  if (changed) { showMusicIdx = 0; showMusicFailed = false; }
+  if (!candidates.length) { updateShowMusicUI(); return; }
+  /* Jangan unduh lagu untuk semua tamu: elemen audio baru dibuat
+     saat operator menekan Mulai / disc, bukan saat halaman dibuka. */
+  if (!showAudio && !create && !showMusicWant) { updateShowMusicUI(); return; }
+  setShowMusicSource(candidates[Math.min(showMusicIdx, candidates.length - 1)], force);
+  updateShowMusicUI();
+}
+function nextShowMusicCandidate(){
+  if (showMusicIdx + 1 < showMusicCandidates.length) {
+    showMusicIdx++;
+    setShowMusicSource(showMusicCandidates[showMusicIdx], true);
+    playShowMusic();
+    return;
+  }
+  showMusicFailed = true;          // disc tetap tampil, operator bisa coba lagi
+  updateShowMusicUI();
+}
+function playShowMusic(){
+  if (!showAudio || !SHOW_MUSIC.src) return;
+  const a = showAudio;
+  const attempt = retried => {
+    if (showAudio !== a || !showMusicWant || !a.paused) return;
+    let p;
+    try { p = a.play(); } catch (e) { p = Promise.reject(e); }
+    if (p && p.catch) p.catch(err => {
+      if (showAudio !== a || !showMusicWant) return;
+      if (err && err.name === "AbortError" && !retried) {
+        setTimeout(() => attempt(true), 350);
+        return;
+      }
+      /* Autoplay ditolak browser: bukan kegagalan sumber, cukup
+         tampilkan disc ▶ supaya operator ketuk sendiri. */
+      if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+        updateShowMusicUI();
+        return;
+      }
+      nextShowMusicCandidate();
+    });
+  };
+  attempt(false);
+}
+/* Ketukan Mulai adalah izin autoplay-nya, tapi slideshow baru terbuka
+   setelah PIN dicek ke server. Putar bisu sebentar di dalam ketukan
+   itu supaya elemen audio ter-unlock; kalau PIN ternyata salah,
+   langsung dijeda lagi tanpa bunyi. */
+function primeShowMusic(){
+  if (!SHOW_MUSIC.src) return;
+  syncShowMusicSource(true);
+  const a = showAudio;
+  if (!a || !a.paused) return;
+  a.muted = true;
+  let p;
+  try { p = a.play(); } catch (e) { a.muted = false; return; }
+  const done = () => {
+    a.muted = false;
+    if (!showMusicWant) {          // slideshow belum/gagal mulai
+      a.pause();
+      showMusicStopped = true;
+      showMusicSeekPending = showMusicStartSec() > 0;
+    }
+    updateShowMusicUI();
+  };
+  if (p && p.then) p.then(done, () => { a.muted = false; updateShowMusicUI(); });
+  else done();
+}
+function startShowMusic(){
+  showMusicWant = true;
+  if (!SHOW_MUSIC.loaded) fetchCoupleData();
+  if (!SHOW_MUSIC.src) { updateShowMusicUI(); return; }
+  if (showMusicFailed) { showMusicIdx = 0; showMusicFailed = false; syncShowMusicSource(true, true); }
+  else syncShowMusicSource(true);
+  if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
+  showMusicStopped = false;
+  playShowMusic();
+  updateShowMusicUI();
+}
+function stopShowMusic(){
+  showMusicWant = false;
+  showMusicStopped = true;
+  showMusicSeekPending = showMusicStartSec() > 0;
+  if (showAudio) {
+    showAudio.pause();
+    try { showAudio.currentTime = 0; } catch (e) { /* abaikan */ }
+  }
+  updateShowMusicUI();
+}
+$("showMusicBtn").addEventListener("click", () => {
+  if (!SHOW_MUSIC.src) return;
+  if (showAudio && !showAudio.paused) {
+    showMusicWant = false;         // jeda manual: posisi dipertahankan
+    showAudio.pause();
+    updateShowMusicUI();
+    return;
+  }
+  showMusicWant = true;
+  if (showMusicFailed) { showMusicIdx = 0; showMusicFailed = false; syncShowMusicSource(true, true); }
+  else syncShowMusicSource(true);
+  if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
+  showMusicStopped = false;
+  playShowMusic();
+  updateShowMusicUI();
+});
+
+function fetchCoupleData(){
+  return apiGet("api=undangan_data")
+    .then(r => {
+      const d = r && r.data;
+      SHOW_MUSIC.loaded = true;
+      if (!d) { updateShowMusicUI(); return; }
+      const g = d.groom && (d.groom.shortName || d.groom.name);
+      const b = d.bride && (d.bride.shortName || d.bride.name);
+      if (g) COUPLE.left = String(g).trim();
+      if (b) COUPLE.right = String(b).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(String(d.weddingDateISO || ""))) COUPLE.iso = String(d.weddingDateISO).slice(0, 10);
+      /* Lagu slideshow sendiri; jangan pakai lagu undangan. */
+      if (d.slideshowMusic !== undefined) SHOW_MUSIC.src = String(d.slideshowMusic || "").trim();
+      if (d.slideshowMusicStart !== undefined && d.slideshowMusicStart !== null && d.slideshowMusicStart !== "") SHOW_MUSIC.start = d.slideshowMusicStart;
+      renderCoupleHeader();
+      draw();
+      syncShowMusicSource(false);
+      /* Data musik tiba setelah slideshow terlanjur mulai: langsung putar. */
+      if (showMusicWant && SHOW_MUSIC.src) {
+        if (showMusicStopped) showMusicSeekPending = showMusicStartSec() > 0;
+        showMusicStopped = false;
+        playShowMusic();
+      }
+      updateShowMusicUI();
+    })
+    .catch(() => {});
+}
+fetchCoupleData();
 
 /* ---------- Tab ---------- */
 // Tab terakhir disimpan selama sesi ini, jadi refresh di Galeri tetap
@@ -1319,6 +1564,7 @@ $("mulai").addEventListener("click", async () => {
   const pin = $("pin").value.trim();
   const m = $("showMsg");
   if (!pin) { m.textContent = "PIN wajib diisi."; m.className = "msg err"; return; }
+  primeShowMusic();   // unlock audio di dalam ketukan Mulai ini
   const btn = $("mulai");
   btn.disabled = true;
   btn.textContent = "Memuat…";
@@ -1335,6 +1581,7 @@ $("mulai").addEventListener("click", async () => {
       document.documentElement.requestFullscreen().catch(() => {});
     }
     showCurrent();
+    startShowMusic();   // lagu slideshow otomatis putar
     restartShowTimer();
     clearInterval(showRefresh);
     showRefresh = setInterval(refreshShow, 60000);
@@ -1350,6 +1597,7 @@ $("mulai").addEventListener("click", async () => {
 function exitShow(){
   clearInterval(showTimer);
   clearInterval(showRefresh);
+  stopShowMusic();   // lagu berhenti begitu keluar slideshow
   $("show").classList.remove("open");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
