@@ -124,6 +124,17 @@
     break-inside:avoid;margin:0 0 8px;width:100%;
   }
   .photo img{width:100%;height:auto;display:block;cursor:pointer;background:#e9dfc6}
+  .photo .thumbwrap{position:relative;cursor:pointer}
+  .photo .thumbwrap .playbadge{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:rgba(6,63,46,.82);border:1.5px solid var(--gold);color:var(--gold2);font-size:18px;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;
+  }
+  .photo .thumbwrap .durbadge{
+    position:absolute;right:6px;bottom:6px;background:rgba(4,41,29,.85);color:var(--cream);
+    border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;pointer-events:none;
+  }
   .photo .meta{padding:7px 8px 8px}
   .photo .nama{
     font-weight:700;font-size:12.5px;line-height:1.25;color:var(--emerald);
@@ -171,6 +182,10 @@
     transition:opacity .6s ease;
   }
   #show img.fade{opacity:0}
+  #show video{
+    width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;
+    border:0;border-radius:0;background:#04291d;display:none;
+  }
   #show .caption{
     position:absolute;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2;
     text-align:center;padding:26px 14px 4px;min-width:0;pointer-events:none;
@@ -248,6 +263,7 @@
   }
   #light.open{display:flex}
   #light img{max-width:100%;max-height:100%;border-radius:14px;border:2px solid rgba(201,162,75,.8)}
+  #light video{max-width:100%;max-height:100%;border-radius:14px;border:2px solid rgba(201,162,75,.8);display:none;background:#000}
   @media (min-width:900px){
     .wrap{max-width:880px}
     nav.tabs .inner{max-width:880px}
@@ -346,7 +362,7 @@
     <div class="card">
       <h2>Galeri</h2>
       <div class="grid" id="grid"></div>
-      <div class="empty" id="galeriEmpty" style="display:none">Belum ada foto.</div>
+      <div class="empty" id="galeriEmpty" style="display:none">Belum ada foto atau pesan video.</div>
       <button type="button" class="btn ghost" id="refresh">Muat Ulang</button>
     </div>
   </section>
@@ -386,12 +402,12 @@
   </div>
 </div>
 
-<div id="light"><img alt="Foto"></div>
+<div id="light"><img alt="Foto"><video id="lightVideo" controls playsinline></video></div>
 
 <div id="show">
   <div id="showNew" role="status">Foto baru masuk</div>
   <button id="showMusicBtn" type="button" hidden title="Putar / jeda musik" aria-label="Putar atau jeda musik" aria-pressed="false"><span class="disc"></span><span class="badge" id="showMusicBadge">▶</span></button>
-  <div class="stage"><img id="showImg" alt="Foto"></div>
+  <div class="stage"><img id="showImg" alt="Foto"><video id="showVideo" playsinline></video></div>
   <div class="caption">
     <div class="nama" id="showNama"></div>
     <div class="pesan" id="showPesan"></div>
@@ -1519,6 +1535,24 @@ $("kirim").addEventListener("click", async () => {
 const liked = new Set(JSON.parse(localStorage.getItem("pb_liked") || "[]"));
 let gallery = [];
 
+/* Pesan video tamu (dari undangan, tanpa frame): file-nya diambil
+   lewat backend sebagai base64 lalu diputar sebagai blob, pola yang
+   sama dengan musik slideshow. Cache per id selama halaman dibuka. */
+const videoBlobCache = new Map();
+async function videoBlobUrl(p){
+  if (videoBlobCache.has(p.id)) return videoBlobCache.get(p.id);
+  const r = await apiGet("api=photobooth_video&id=" + encodeURIComponent(p.id));
+  if (!r || !r.success || !r.base64) throw new Error((r && r.message) || "Video tidak ditemukan.");
+  const bin = atob(r.base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: r.mime_type || "video/mp4" }));
+  videoBlobCache.set(p.id, url);
+  return url;
+}
+const isVideo = p => p && p.jenis === "video";
+const durLabel = p => "0:" + String(Math.round(p.durasi || 0)).padStart(2, "0");
+
 async function loadGallery(){
   try {
     const r = await apiGet("api=photobooth_list&limit=60");
@@ -1535,16 +1569,33 @@ function renderGallery(){
     const div = document.createElement("div");
     div.className = "photo";
     div.innerHTML =
-      '<img loading="lazy" alt="Foto" src="' + esc(p.thumbnail) + '">' +
+      (isVideo(p)
+        ? '<div class="thumbwrap"><img loading="lazy" alt="Pesan video" src="' + esc(p.thumbnail) + '">' +
+          '<span class="playbadge">▶</span><span class="durbadge">🎥 ' + durLabel(p) + "</span></div>"
+        : '<img loading="lazy" alt="Foto" src="' + esc(p.thumbnail) + '">') +
       '<div class="meta"><div class="nama">' + esc(p.nama) + "</div>" +
       (p.pesan ? '<div class="pesan">' + esc(p.pesan) + "</div>" : "") +
       '<div class="actions">' +
       '<button type="button" data-like class="' + (liked.has(p.id) ? "liked" : "") + '">♥ ' + (p.likes || 0) + "</button>" +
       '<button type="button" data-download>Unduh</button>' +
       "</div></div>";
-    div.querySelector("img").addEventListener("click", () => {
-      $("light").querySelector("img").src = p.thumbnail;
-      $("light").classList.add("open");
+    div.querySelector("img").addEventListener("click", async () => {
+      const light = $("light"), img = light.querySelector("img"), vid = $("lightVideo");
+      if (isVideo(p)) {
+        img.style.display = "none";
+        vid.style.display = "block";
+        vid.removeAttribute("src");
+        light.classList.add("open");
+        try {
+          vid.src = await videoBlobUrl(p);
+          if (light.classList.contains("open")) vid.play().catch(() => {});
+        } catch (e) { /* thumbnail tetap jadi cadangan di belakang */ }
+      } else {
+        vid.pause(); vid.removeAttribute("src"); vid.style.display = "none";
+        img.style.display = "";
+        img.src = p.thumbnail;
+        light.classList.add("open");
+      }
     });
     div.querySelector("[data-like]").addEventListener("click", ev => likePhoto(p, ev.currentTarget));
     div.querySelector("[data-download]").addEventListener("click", () => downloadPhoto(p));
@@ -1575,7 +1626,8 @@ async function downloadPhoto(p){
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "photobooth-" + p.id.toLowerCase() + ".jpg";
+    a.download = (isVideo(p) ? "pesan-video-" : "photobooth-") + p.id.toLowerCase() +
+      (isVideo(p) ? ".mp4" : ".jpg");
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1586,13 +1638,18 @@ async function downloadPhoto(p){
 }
 
 $("refresh").addEventListener("click", loadGallery);
-$("light").addEventListener("click", () => $("light").classList.remove("open"));
+$("light").addEventListener("click", e => {
+  if (e.target === $("lightVideo")) return;   // kontrol video tetap bisa dipakai
+  $("lightVideo").pause();
+  $("light").classList.remove("open");
+});
 
 /* ---------- Slideshow operator ---------- */
 let showPhotos = [], showIndex = 0, showTimer = null, showRefresh = null, operatorPin = "";
 let showToken = 0, showShownId = "";
 let showKnownIds = new Set(), showNewQueue = [], showRefreshing = false;
 let showControlsTimer = null, showNewTimer = null;
+let showVideoMusicPaused = false, showVideoFallback = null;
 const SHOW_REFRESH_MS = 5000;
 
 function revealShowControls(){
@@ -1611,6 +1668,17 @@ function flashShowNew(){
   showNewTimer = setTimeout(() => el.classList.remove("show"), 3500);
 }
 
+function stopShowVideo(){
+  clearTimeout(showVideoFallback);
+  const vid = $("showVideo");
+  vid.pause();
+  vid.removeAttribute("src");
+  vid.style.display = "none";
+  if (showVideoMusicPaused) {
+    showVideoMusicPaused = false;
+    if ($("show").classList.contains("open") && showMusicWant) playShowMusic();
+  }
+}
 function showCurrent(){
   if (!showPhotos.length) return;
   showIndex = ((showIndex % showPhotos.length) + showPhotos.length) % showPhotos.length;
@@ -1618,6 +1686,39 @@ function showCurrent(){
   const p = showPhotos[idx];
   const img = $("showImg");
   const token = ++showToken;
+  stopShowVideo();
+  if (isVideo(p)) {
+    // Pesan video tampil full layar bersuara; lagu slideshow jeda
+    // selama video bunyi, lalu lanjut lagi. Timer 5 detik tidak
+    // memotong video: pindah saat video selesai (atau fallback).
+    img.style.display = "none";
+    const vid = $("showVideo");
+    vid.style.display = "block";
+    $("showNama").textContent = p.nama || "";
+    $("showPesan").textContent = p.pesan || "";
+    $("count").textContent = (idx + 1) + " / " + showPhotos.length;
+    showShownId = p.id || "";
+    if (showAudio && !showAudio.paused) {
+      showAudio.pause();
+      showVideoMusicPaused = true;
+      updateShowMusicUI();
+    }
+    const advance = () => {
+      if (token !== showToken || !$("show").classList.contains("open")) return;
+      showAdvance(1, true);
+      restartShowTimer();
+    };
+    vid.onended = advance;
+    clearTimeout(showVideoFallback);
+    showVideoFallback = setTimeout(advance, ((p.durasi || 20) + 10) * 1000);
+    videoBlobUrl(p).then(url => {
+      if (token !== showToken) return;
+      vid.src = url;
+      vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+    }).catch(() => { /* fallback timer tetap memindahkan */ });
+    return;
+  }
+  img.style.display = "";
   // Nama, pesan, dan nomor hanya diganti bersamaan dengan fotonya,
   // setelah foto berikutnya benar-benar termuat. Jadi caption tidak
   // pernah menempel ke foto sebelumnya.
@@ -1638,8 +1739,11 @@ function showCurrent(){
   pre.src = p.thumbnail;
   if (pre.complete) apply();
 }
-function showAdvance(d){
+function showAdvance(d, force){
   if (!showPhotos.length) return;
+  // Timer berkala jangan memotong pesan video yang sedang diputar.
+  const cur = showPhotos[showIndex];
+  if (!force && isVideo(cur) && !$("showVideo").ended) return;
   /* Foto baru yang masuk saat slideshow jalan tampil berikutnya,
      tidak menunggu putaran sampai ke awal lagi. */
   if (d > 0 && showNewQueue.length) {
@@ -1709,7 +1813,7 @@ $("mulai").addEventListener("click", async () => {
   try {
     const r = await apiPost("photobooth_slideshow", { pin });
     if (!r || !r.success) throw new Error((r && r.message) || "PIN salah.");
-    if (!r.photos || !r.photos.length) throw new Error("Belum ada foto.");
+    if (!r.photos || !r.photos.length) throw new Error("Belum ada foto atau pesan video.");
     operatorPin = pin;
     showPhotos = r.photos;
     showKnownIds = new Set(showPhotos.map(x => x.id).filter(Boolean));
@@ -1735,6 +1839,7 @@ $("mulai").addEventListener("click", async () => {
 });
 
 function exitShow(){
+  stopShowVideo();
   clearInterval(showTimer);
   clearTimeout(showRefresh);
   clearTimeout(showControlsTimer);
@@ -1766,7 +1871,7 @@ $("prev").addEventListener("click", () => showStep(-1));
 $("hide").addEventListener("click", async () => {
   if (!showPhotos.length) return;
   const p = showPhotos[showIndex % showPhotos.length];
-  if (!confirm("Sembunyikan foto ini?")) return;
+  if (!confirm(isVideo(p) ? "Sembunyikan pesan video ini?" : "Sembunyikan foto ini?")) return;
   try {
     const r = await apiPost("photobooth_hide", { pin: operatorPin, id: p.id });
     if (!r || !r.success) throw new Error((r && r.message) || "Gagal.");
